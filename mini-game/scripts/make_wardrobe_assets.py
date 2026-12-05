@@ -1,13 +1,13 @@
 """Draw editable, low-detail pixel assets for the wardrobe concept preview.
 
 The wardrobe composition and palette follow pages 6–7 of
-docs/references/A4 - 2 (8)_merged.pdf. Run this script after changing an asset.
+mini-game/docs/references/A4 - 2 (8)_merged.pdf. Run this script after changing an asset.
 """
 
 from pathlib import Path
 
 
-OUT = Path(__file__).resolve().parents[1] / "public" / "assets" / "wardrobe"
+OUT = Path(__file__).resolve().parents[1] / "wardrobe" / "assets"
 OUT.mkdir(parents=True, exist_ok=True)
 
 

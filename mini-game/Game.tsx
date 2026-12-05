@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FacadePicture } from '../components/SiteChrome';
-import { WardrobeFloor } from './WardrobeFloor';
+import { FacadePicture } from '../shared/FacadePicture';
+import censoredDesktop from './assets/facade-front-desktop-censored.webp';
+import censoredMobile from './assets/facade-front-mobile-censored.webp';
+import { FloorScene } from './floors/FloorScene';
+import { FLOORS, type Floor } from './floors/types';
+import './game.css';
 
-const FLOORS = [1, 2, 3, 4, 5] as const;
-type Floor = typeof FLOORS[number];
 const STORAGE_KEY = 'solyanka-floors-v1';
 const desktopCutoffs = [73, 60, 47, 34, 19, 19];
 const mobileCutoffs = [65, 57, 49, 42, 34, 34];
@@ -27,24 +29,6 @@ function savedFloors(): Floor[] {
   } catch {
     return [];
   }
-}
-
-type FloorStoryProps = {
-  floor: Floor;
-  locked: boolean;
-  passed: boolean;
-  onComplete: (floor: Floor) => void;
-  onClose: () => void;
-};
-
-function FloorStory({ floor, locked, passed, onComplete, onClose }: FloorStoryProps) {
-  if (floor === 1) {
-    return <WardrobeFloor passed={passed} onComplete={() => onComplete(floor)} onClose={onClose} />;
-  }
-  return <div className="blank-floor">
-    <button type="button" className="story-back blank-back" onClick={onClose}>← К фасаду</button>
-    <label className="complete-check blank-check"><input type="checkbox" className="floor-complete" checked={passed} disabled={passed || locked} onChange={event => { if (event.target.checked) onComplete(floor); }} /><span>Задание пройдено</span></label>
-  </div>;
 }
 
 export function Game() {
@@ -129,7 +113,7 @@ export function Game() {
         <div className="facade-lights" aria-hidden="true"><span className="window-glow glow-1" /><span className="window-glow glow-2" /><span className="window-glow glow-3" /></div>
         <div className="wet-reflections" aria-hidden="true"><span /><span /><span /></div>
         <div className="building-censor" id="building-censor" aria-hidden="true" style={censorStyle}>
-          <picture><source media="(max-width: 700px)" srcSet="/assets/facade-front-mobile-censored.webp" /><img src="/assets/facade-front-desktop-censored.webp" alt="" /></picture>
+          <picture><source media="(max-width: 700px)" srcSet={censoredMobile} /><img src={censoredDesktop} alt="" /></picture>
         </div>
         <div className="floor-zones" id="floor-zones" aria-label="Этажи игры">
           {FLOORS.map(floor => {
@@ -143,7 +127,7 @@ export function Game() {
         </div>
       </div>
       <div className="story-stage" id="story-stage" ref={storyRef} hidden={activeFloor === null}>
-        {activeFloor !== null && <FloorStory floor={activeFloor} locked={activeFloor > unlocked} passed={completed.includes(activeFloor)} onComplete={completeFloor} onClose={closeFloor} />}
+        {activeFloor !== null && <FloorScene floor={activeFloor} locked={activeFloor > unlocked} passed={completed.includes(activeFloor)} onComplete={completeFloor} onClose={closeFloor} />}
       </div>
       <div className={`shutter${shutterKey ? ' flash' : ''}`} key={shutterKey} id="shutter" aria-hidden="true"><span /><span /></div>
     </div>

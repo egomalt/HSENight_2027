@@ -1,4 +1,6 @@
-import { FacadePicture, SiteFooter } from '../components/SiteChrome';
+import { SiteFooter } from '../components/SiteChrome';
+import { FacadePicture } from '../../shared/FacadePicture';
+import windowTeaser from '../assets/window-teaser-front.webp';
 
 export function Home() {
   return (
@@ -28,7 +30,7 @@ export function Home() {
         </section>
         <section className="teaser content-width" aria-labelledby="teaser-title">
           <a className="teaser-art" href="/game?floor=1" aria-label="Начать мини-игру с первого этажа">
-            <img src="/assets/window-teaser-front.webp" alt="Светящееся окно за крупной мозаикой" loading="lazy" />
+            <img src={windowTeaser} alt="Светящееся окно за крупной мозаикой" loading="lazy" />
           </a>
           <div className="teaser-copy">
             <p className="section-index">02 / ПОСЛЕДНИЙ КАДР</p>

@@ -17,7 +17,7 @@ app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), na
 @app.get("/api/schedule")
 def get_schedule():
     """Read the editable demo programme on each request."""
-    data = json.loads((ROOT / "data" / "schedule.json").read_text(encoding="utf-8"))
+    data = json.loads((ROOT / "website" / "data" / "schedule.json").read_text(encoding="utf-8"))
     return JSONResponse(data, headers={"Cache-Control": "no-store"})
 
 

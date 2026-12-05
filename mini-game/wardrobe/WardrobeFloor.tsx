@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { newWardrobeRound, wardrobeItems } from '../data/wardrobe';
+import { newWardrobeRound, wardrobeItems } from './data';
 import './wardrobe.css';
 
-const ASSETS = '/assets/wardrobe/';
+const assetUrls = import.meta.glob<string>('./assets/*.svg', { eager: true, query: '?url', import: 'default' });
+const asset = (name: string) => assetUrls[`./assets/${name}`];
 const ROUND_SECONDS = 90;
 const SPOTS = ['Записка в кармане', 'Чек во внутреннем кармане', 'Значок на подкладке'] as const;
 type Spot = 0 | 1 | 2;
@@ -86,7 +87,7 @@ function FoundObject({ item }: { item: keyof typeof wardrobeItems }) {
     </div>;
   }
   if (item.startsWith('note-')) return <div className="wardrobe-find-note" key={item}><span>напомнить себе</span><p>{found.detail}</p><i aria-hidden="true">✳</i></div>;
-  return <div className="wardrobe-find-pin" key={item}><span>ЗНАЧОК НА ПОДКЛАДКЕ</span><div><img src={`${ASSETS}${found.image}`} alt="" /><p>{found.detail}</p></div></div>;
+  return <div className="wardrobe-find-pin" key={item}><span>ЗНАЧОК НА ПОДКЛАДКЕ</span><div><img src={asset(found.image)} alt="" /><p>{found.detail}</p></div></div>;
 }
 
 export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProps) {
@@ -198,9 +199,9 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
   const timeText = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   return <div className={`wardrobe-screen${result === 'playing' ? ' is-running' : ''}${seconds <= 25 && result === 'playing' ? ' is-urgent' : ''}${feedback ? ' is-feedback' : ''}`}>
-    <img className="wardrobe-room" src={`${ASSETS}room.svg`} alt="" />
-    <div className="wardrobe-crowd wardrobe-crowd-left" aria-hidden="true"><img src={`${ASSETS}passing-student.svg`} alt="" /><img src={`${ASSETS}passing-student.svg`} alt="" /></div>
-    <div className="wardrobe-crowd wardrobe-crowd-right" aria-hidden="true"><img src={`${ASSETS}passing-student.svg`} alt="" /><img src={`${ASSETS}passing-student.svg`} alt="" /></div>
+    <img className="wardrobe-room" src={asset('room.svg')} alt="" />
+    <div className="wardrobe-crowd wardrobe-crowd-left" aria-hidden="true"><img src={asset('passing-student.svg')} alt="" /><img src={asset('passing-student.svg')} alt="" /></div>
+    <div className="wardrobe-crowd wardrobe-crowd-right" aria-hidden="true"><img src={asset('passing-student.svg')} alt="" /><img src={asset('passing-student.svg')} alt="" /></div>
     <div className="wardrobe-topline">
       <button type="button" className="story-back wardrobe-back" onClick={onClose}>← К фасаду</button>
       <strong>Найди свою куртку</strong>
@@ -214,7 +215,7 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
     <span className="wardrobe-scene-label">ПОСЛЕ ДИСКОТЕКИ</span>
     <div className="wardrobe-coats" aria-label="Пять курток">
       {round.coats.map((coat, index) => <button key={coat.id} className="wardrobe-coat" type="button" style={{ left: `${9.2 + index * 16.2}%` }} onClick={() => openCoat(index)} disabled={result !== 'playing' || feedback} aria-label={`Осмотреть куртку ${index + 1}`}>
-        <img src={`${ASSETS}coat.svg`} alt="" /><span>{index + 1}</span>
+        <img src={asset('coat.svg')} alt="" /><span>{index + 1}</span>
       </button>)}
     </div>
     <button className="wardrobe-note-tab" ref={noteTab} type="button" onClick={() => setNoteOpen(true)} disabled={result !== 'playing' || feedback} aria-label="Открыть записку о владельце" aria-expanded={noteOpen}><span>записка</span></button>
@@ -226,9 +227,9 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
     {inspected && result === 'playing' && <div className="wardrobe-zoom" role="dialog" aria-modal="true" aria-label={`Осмотр куртки ${selectedCoat! + 1}`}>
       <div className="wardrobe-zoom-top"><button type="button" onClick={closeCoat}>← К курткам</button><strong>КУРТКА {selectedCoat! + 1} / 05</strong><span>{timeText}</span></div>
       <div className="wardrobe-zoom-stage">
-        <div className="wardrobe-zoom-coat"><img src={`${ASSETS}coat.svg`} alt="Куртка крупным планом" />
+        <div className="wardrobe-zoom-coat"><img src={asset('coat.svg')} alt="Куртка крупным планом" />
           {SPOTS.map((label, index) => <button key={label} type="button" className={`wardrobe-object-target wardrobe-object-${index + 1}`} onClick={() => setSelectedSpot(index as Spot)} aria-label={`Осмотреть ${label}`}>
-            {index === 2 ? <span className="wardrobe-object-pin" aria-hidden="true">✳</span> : <img src={`${ASSETS}${index === 0 ? 'note-run.svg' : 'receipt-americano.svg'}`} alt="" />}
+            {index === 2 ? <span className="wardrobe-object-pin" aria-hidden="true">✳</span> : <img src={asset(index === 0 ? 'note-run.svg' : 'receipt-americano.svg')} alt="" />}
             <span className="wardrobe-object-label" aria-hidden="true">{index === 0 ? 'ЗАПИСКА' : index === 1 ? 'ЧЕК' : 'ЗНАЧОК'}</span>
           </button>)}
         </div>
@@ -237,14 +238,14 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
       </div>
       {inspectedItem && <div className="wardrobe-item-view" role="dialog" aria-modal="true" aria-label={SPOTS[selectedSpot!]}>
         <div className="wardrobe-zoom-top"><button type="button" onClick={() => setSelectedSpot(null)}>← К куртке</button><strong>{selectedSpot === 0 ? 'ЗАПИСКА' : selectedSpot === 1 ? 'ЧЕК' : 'ЗНАЧОК'}</strong><span>{timeText}</span></div>
-        <div className="wardrobe-item-scene"><img className="wardrobe-item-ghost" src={`${ASSETS}coat.svg`} alt="" /><div className={`wardrobe-item-focus is-${selectedSpot === 0 ? 'note' : selectedSpot === 1 ? 'receipt' : 'pin'}`}><FoundObject item={inspectedItem} /><button ref={itemClose} className="wardrobe-item-close" type="button" onClick={() => setSelectedSpot(null)} aria-label="Закрыть предмет" title="Закрыть">×</button></div></div>
+        <div className="wardrobe-item-scene"><img className="wardrobe-item-ghost" src={asset('coat.svg')} alt="" /><div className={`wardrobe-item-focus is-${selectedSpot === 0 ? 'note' : selectedSpot === 1 ? 'receipt' : 'pin'}`}><FoundObject item={inspectedItem} /><button ref={itemClose} className="wardrobe-item-close" type="button" onClick={() => setSelectedSpot(null)} aria-label="Закрыть предмет" title="Закрыть">×</button></div></div>
       </div>}
     </div>}
 
     <div className={`wardrobe-scrim wardrobe-note-overlay${noteOpen ? ' is-open' : ''}`} aria-hidden={!noteOpen} onMouseDown={event => { if (event.target === event.currentTarget) setNoteOpen(false); }}>
       <section className="wardrobe-note" role="dialog" aria-modal={noteOpen} aria-label="Записка о владельце">
         <button type="button" className="wardrobe-note-close" ref={noteClose} onClick={() => { setNoteOpen(false); (selectedCoat === null ? noteTab : zoomNote).current?.focus(); }} aria-label="Закрыть записку">×</button>
-        <div className="wardrobe-note-person"><img src={`${ASSETS}${round.target.avatar}`} alt="" /><div><span>ищем куртку</span><strong>{round.target.name}</strong></div></div>
+        <div className="wardrobe-note-person"><img src={asset(round.target.avatar)} alt="" /><div><span>ищем куртку</span><strong>{round.target.name}</strong></div></div>
         <div className="wardrobe-facts">{round.target.facts.map((fact, index) => <CensoredFact key={fact} text={fact} revealed={index === 0 || mistakes >= index} />)}</div>
       </section>
     </div>
@@ -255,7 +256,7 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
 
     {(result === 'won' || result === 'lost') && <div className={`wardrobe-scrim wardrobe-result${result === 'won' ? ' is-win' : ''}`} role="dialog" aria-modal="true" aria-label={result === 'won' ? 'Куртка найдена' : 'Попытка закончилась'}>
       {result === 'won' && <div className="wardrobe-confetti" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} style={{ left: `${(index * 37 + 11) % 100}%`, animationDelay: `-${((index * 13) % 39) / 10}s`, animationDuration: `${2.9 + ((index * 7) % 16) / 10}s` }} />)}</div>}
-      <div className={`wardrobe-result-card${result === 'won' ? ' is-win' : ''}`}><span>{result === 'won' ? 'КУРТКА НАЙДЕНА' : mistakes >= 3 ? 'ТРИ ОШИБКИ' : 'ВРЕМЯ ВЫШЛО'}</span>{result === 'won' && <div className="wardrobe-win-emblem" aria-hidden="true"><img src={`${ASSETS}coat.svg`} alt="" /><b>✓</b></div>}<h2>{result === 'won' ? 'Это она!' : 'Толпа уже у выхода.'}</h2>{result === 'won' && <p>Успел до того, как гардероб опустел.</p>}<button type="button" onClick={result === 'won' ? (passed ? onClose : onComplete) : restart}>{result === 'won' ? 'К фасаду ↗' : 'Попробовать ещё раз ↗'}</button></div>
+      <div className={`wardrobe-result-card${result === 'won' ? ' is-win' : ''}`}><span>{result === 'won' ? 'КУРТКА НАЙДЕНА' : mistakes >= 3 ? 'ТРИ ОШИБКИ' : 'ВРЕМЯ ВЫШЛО'}</span>{result === 'won' && <div className="wardrobe-win-emblem" aria-hidden="true"><img src={asset('coat.svg')} alt="" /><b>✓</b></div>}<h2>{result === 'won' ? 'Это она!' : 'Толпа уже у выхода.'}</h2>{result === 'won' && <p>Успел до того, как гардероб опустел.</p>}<button type="button" onClick={result === 'won' ? (passed ? onClose : onComplete) : restart}>{result === 'won' ? 'К фасаду ↗' : 'Попробовать ещё раз ↗'}</button></div>
     </div>}
   </div>;
 }

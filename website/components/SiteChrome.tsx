@@ -30,12 +30,3 @@ export function SiteHeader({ route }: { route: string }) {
 export function SiteFooter() {
   return <footer className="site-footer"><span>Ночь Солянки · 20—21.02.2027</span><span>МатИнфо × МатФиз · 26PM</span></footer>;
 }
-
-export function FacadePicture({ className = '' }: { className?: string }) {
-  return (
-    <picture className={className}>
-      <source media="(max-width: 700px)" srcSet="/assets/facade-front-mobile.webp" />
-      <img src="/assets/facade-front-desktop.webp" alt="Ночной лицей с центральным входом и пятью этажами." fetchPriority="high" />
-    </picture>
-  );
-}
