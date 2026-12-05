@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { FacadePicture } from '../components/SiteChrome';
+import { WardrobeFloor } from './WardrobeFloor';
 
 const FLOORS = [1, 2, 3, 4, 5] as const;
 type Floor = typeof FLOORS[number];
@@ -38,17 +39,7 @@ type FloorStoryProps = {
 
 function FloorStory({ floor, locked, passed, onComplete, onClose }: FloorStoryProps) {
   if (floor === 1) {
-    return <>
-      <div className="story-visual"><img src="/assets/disco-corridor.webp" alt="Пустой ночной коридор с диско-шаром" /></div>
-      <div className="story-caption">
-        <span className="story-number">ЭТАЖ 01 / 05</span>
-        <div><h2>Пока играет свет</h2><p>В пустом коридоре медленно вращается диско-шар. Музыка ещё не началась, а её отражения уже добрались до каждой двери.</p></div>
-        <div className="floor-actions">
-          <label className="complete-check"><input type="checkbox" className="floor-complete" checked={passed} disabled={passed} onChange={event => { if (event.target.checked) onComplete(floor); }} /><span>Задание пройдено</span></label>
-          <button type="button" className="story-back" onClick={onClose}>← К фасаду</button>
-        </div>
-      </div>
-    </>;
+    return <WardrobeFloor passed={passed} onComplete={() => onComplete(floor)} onClose={onClose} />;
   }
   return <div className="blank-floor">
     <button type="button" className="story-back blank-back" onClick={onClose}>← К фасаду</button>
@@ -59,7 +50,7 @@ function FloorStory({ floor, locked, passed, onComplete, onClose }: FloorStoryPr
 export function Game() {
   const [completed, setCompleted] = useState<Floor[]>(savedFloors);
   const [selected, setSelected] = useState<Floor>(requestedFloor);
-  const [activeFloor, setActiveFloor] = useState<Floor | null>(null);
+  const [activeFloor, setActiveFloor] = useState<Floor | null>(() => new URLSearchParams(window.location.search).get('play') === '1' ? requestedFloor() : null);
   const [shutterKey, setShutterKey] = useState(0);
   const [message, setMessage] = useState('Начни с первого этажа');
   const timer = useRef<number | null>(null);

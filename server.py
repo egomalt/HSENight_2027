@@ -26,6 +26,11 @@ def favicon():
     return FileResponse(DIST / "favicon.svg", media_type="image/svg+xml")
 
 
+@app.get("/wardrobe-preview.html", include_in_schema=False)
+def wardrobe_preview():
+    return FileResponse(DIST / "wardrobe-preview.html", media_type="text/html")
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/game", include_in_schema=False)
 @app.get("/schedule", include_in_schema=False)
