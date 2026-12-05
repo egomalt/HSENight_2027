@@ -1,5 +1,6 @@
 const app = document.querySelector('#app');
 const route = location.pathname.replace(/\/$/, '') || '/';
+document.body.classList.toggle('game-theme', route === '/game');
 const links = [
   ['/', 'Главная'],
   ['/schedule', 'Расписание'],
@@ -40,8 +41,8 @@ function footer() {
 
 function facadePicture(className = '') {
   return `<picture class="${className}">
-    <source media="(max-width: 700px)" srcset="/assets/facade-retro-mobile.webp">
-    <img src="/assets/facade-retro-desktop.webp" alt="Ночной лицей за чёрными воротами. На фасаде светятся три окна." fetchpriority="high">
+    <source media="(max-width: 700px)" srcset="/assets/facade-front-mobile.webp">
+    <img src="/assets/facade-front-desktop.webp" alt="Ночной лицей с центральным входом и пятью этажами." fetchpriority="high">
   </picture>`;
 }
 
@@ -60,7 +61,7 @@ function home() {
         </div>
         <p class="hero-label">Событие хостит 26PM</p>
       </div>
-      <div class="hero-image"><div class="hero-scene">${facadePicture('hero-picture')}<span class="home-glow home-glow-1" aria-hidden="true"></span><span class="home-glow home-glow-2" aria-hidden="true"></span><span class="home-glow home-glow-3" aria-hidden="true"></span></div><span class="hero-image-index">01 / НОЧЬ НА СОЛЯНКЕ</span></div>
+      <div class="hero-image"><div class="hero-scene">${facadePicture('hero-picture')}</div><span class="hero-image-index">01 / НОЧЬ НА СОЛЯНКЕ</span></div>
     </section>
     <section class="home-intro content-width" aria-labelledby="intro-title">
       <p class="section-index">01 / В ПРОГРАММЕ</p>
@@ -69,7 +70,7 @@ function home() {
     </section>
     <section class="teaser content-width" aria-labelledby="teaser-title">
       <a class="teaser-art" href="/game?floor=1" aria-label="Начать мини-игру с первого этажа">
-        <img src="/assets/window-teaser.webp" alt="Светящееся окно за крупной мозаикой">
+        <img src="/assets/window-teaser-front.webp" alt="Светящееся окно за крупной мозаикой">
       </a>
       <div class="teaser-copy">
         <p class="section-index">02 / ПОСЛЕДНИЙ КАДР</p>
@@ -83,21 +84,20 @@ function home() {
 
 function game() {
   return `${header()}
-  <main class="game-page">
+  <main class="game-page" aria-label="Мини-игра">
     <div class="game-frame" id="game-frame">
       <div class="facade-stage" id="facade-stage">
         ${facadePicture('game-picture')}
-        <div class="game-title"><p class="eyebrow">26PM / НОЧЬ СОЛЯНКИ</p><h1>Мини-игра</h1><p>Пять этажей</p></div>
         <div class="facade-lights" aria-hidden="true"><span class="window-glow glow-1"></span><span class="window-glow glow-2"></span><span class="window-glow glow-3"></span></div>
         <div class="wet-reflections" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="building-censor" id="building-censor" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="/assets/facade-retro-mobile-censored.webp"><img src="/assets/facade-retro-desktop-censored.webp" alt=""></picture></div>
+        <div class="building-censor" id="building-censor" aria-hidden="true"><picture><source media="(max-width: 700px)" srcset="/assets/facade-front-mobile-censored.webp"><img src="/assets/facade-front-desktop-censored.webp" alt=""></picture></div>
         <div class="floor-zones" id="floor-zones" aria-label="Этажи игры"></div>
       </div>
       <div class="story-stage" id="story-stage" hidden></div>
       <div class="shutter" id="shutter" aria-hidden="true"><span></span><span></span></div>
     </div>
     <div class="game-bar">
-      <span class="game-progress" id="game-progress" aria-live="polite">0 / 5</span>
+      <div class="game-bar-progress"><span class="game-progress" id="game-progress" aria-live="polite">0 / 5</span><button type="button" class="game-reset" id="game-reset" aria-label="Сбросить прогресс"><span class="reset-long">Сбросить прогресс</span><span class="reset-short">Сбросить</span></button></div>
       <span class="game-instruction" id="game-instruction" aria-live="polite">Начни с первого этажа</span>
       <a href="/schedule" class="game-schedule">Расписание <span aria-hidden="true">↗</span></a>
     </div>
@@ -163,6 +163,7 @@ function initGame() {
   const censor = document.querySelector('#building-censor');
   const floorZones = document.querySelector('#floor-zones');
   const progress = document.querySelector('#game-progress');
+  const reset = document.querySelector('#game-reset');
   const instruction = document.querySelector('#game-instruction');
   const shutter = document.querySelector('#shutter');
   const query = new URLSearchParams(location.search);
@@ -174,8 +175,8 @@ function initGame() {
 
   function renderFloors(justUnlocked = 0) {
     progress.textContent = `${completed.size} / 5`;
-    const desktopCutoffs = [48, 42, 36, 30, 24, 24];
-    const mobileCutoffs = [53, 47, 41, 35, 29, 29];
+    const desktopCutoffs = [73, 60, 47, 34, 19, 19];
+    const mobileCutoffs = [65, 57, 49, 42, 34, 34];
     requestAnimationFrame(() => {
       censor.style.setProperty('--desktop-bottom', `${desktopCutoffs[completed.size]}%`);
       censor.style.setProperty('--mobile-bottom', `${mobileCutoffs[completed.size]}%`);
@@ -242,6 +243,15 @@ function initGame() {
   floorZones.addEventListener('click', event => {
     const button = event.target.closest('button[data-floor]');
     if (button) showFloor(Number(button.dataset.floor));
+  });
+  reset.addEventListener('click', () => {
+    completed.clear();
+    try { localStorage.removeItem(FLOOR_PROGRESS_KEY); } catch {}
+    selected = 1;
+    history.replaceState(null, '', '/game?floor=1');
+    renderFloors();
+    closeFloor(1);
+    instruction.textContent = 'Прогресс сброшен. Начни с первого этажа';
   });
   renderFloors();
   if (selected > unlockedFloor()) instruction.textContent = `Этаж ${selected} скрыт. Сначала пройди этаж ${unlockedFloor()}`;
