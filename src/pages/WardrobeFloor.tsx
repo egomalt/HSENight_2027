@@ -103,7 +103,7 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
   const noteTab = useRef<HTMLButtonElement>(null);
   const noteClose = useRef<HTMLButtonElement>(null);
   const zoomNote = useRef<HTMLButtonElement>(null);
-  const itemBack = useRef<HTMLButtonElement>(null);
+  const itemClose = useRef<HTMLButtonElement>(null);
   const burstTimer = useRef<number | null>(null);
   const flashTimer = useRef<number | null>(null);
   const deadline = useRef(0);
@@ -124,7 +124,7 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
 
   useEffect(() => { if (seconds === 0 && result === 'playing' && !feedback) setResult('lost'); }, [seconds, result, feedback]);
   useEffect(() => { if (noteOpen) noteClose.current?.focus(); }, [noteOpen]);
-  useEffect(() => { if (selectedSpot !== null && !noteOpen) itemBack.current?.focus(); }, [selectedSpot, noteOpen]);
+  useEffect(() => { if (selectedSpot !== null && !noteOpen) itemClose.current?.focus(); }, [selectedSpot, noteOpen]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -236,8 +236,8 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
         <button type="button" className="wardrobe-choose" onClick={chooseCoat}>Забрать эту куртку ↗</button>
       </div>
       {inspectedItem && <div className="wardrobe-item-view" role="dialog" aria-modal="true" aria-label={SPOTS[selectedSpot!]}>
-        <div className="wardrobe-zoom-top"><button ref={itemBack} type="button" onClick={() => setSelectedSpot(null)}>← К куртке</button><strong>{selectedSpot === 0 ? 'ЗАПИСКА' : selectedSpot === 1 ? 'ЧЕК' : 'ЗНАЧОК'}</strong><span>{timeText}</span></div>
-        <div className="wardrobe-item-scene"><img className="wardrobe-item-ghost" src={`${ASSETS}coat.svg`} alt="" /><FoundObject item={inspectedItem} /></div>
+        <div className="wardrobe-zoom-top"><button type="button" onClick={() => setSelectedSpot(null)}>← К куртке</button><strong>{selectedSpot === 0 ? 'ЗАПИСКА' : selectedSpot === 1 ? 'ЧЕК' : 'ЗНАЧОК'}</strong><span>{timeText}</span></div>
+        <div className="wardrobe-item-scene"><img className="wardrobe-item-ghost" src={`${ASSETS}coat.svg`} alt="" /><div className={`wardrobe-item-focus is-${selectedSpot === 0 ? 'note' : selectedSpot === 1 ? 'receipt' : 'pin'}`}><FoundObject item={inspectedItem} /><button ref={itemClose} className="wardrobe-item-close" type="button" onClick={() => setSelectedSpot(null)} aria-label="Закрыть предмет" title="Закрыть">×</button></div></div>
       </div>}
     </div>}
 
@@ -253,8 +253,9 @@ export function WardrobeFloor({ passed, onComplete, onClose }: WardrobeFloorProp
       <div className="wardrobe-start-card"><span>ЭТАЖ 01 / 05</span><h2>Гардероб закрывается.</h2><p>Найди свою куртку, пока толпа не вышла из лицея.</p><div className="wardrobe-start-rules"><b>01:30</b><b>3 ошибки</b></div><button type="button" onClick={startRound}>Начать ↗</button></div>
     </div>}
 
-    {(result === 'won' || result === 'lost') && <div className="wardrobe-scrim wardrobe-result" role="dialog" aria-modal="true" aria-label={result === 'won' ? 'Куртка найдена' : 'Попытка закончилась'}>
-      <div className="wardrobe-result-card"><span>{result === 'won' ? 'КУРТКА НАЙДЕНА' : mistakes >= 3 ? 'ТРИ ОШИБКИ' : 'ВРЕМЯ ВЫШЛО'}</span><h2>{result === 'won' ? 'Это она.' : 'Толпа уже у выхода.'}</h2><button type="button" onClick={result === 'won' ? (passed ? onClose : onComplete) : restart}>{result === 'won' ? 'К фасаду ↗' : 'Попробовать ещё раз ↗'}</button></div>
+    {(result === 'won' || result === 'lost') && <div className={`wardrobe-scrim wardrobe-result${result === 'won' ? ' is-win' : ''}`} role="dialog" aria-modal="true" aria-label={result === 'won' ? 'Куртка найдена' : 'Попытка закончилась'}>
+      {result === 'won' && <div className="wardrobe-confetti" aria-hidden="true">{Array.from({ length: 48 }, (_, index) => <i key={index} style={{ left: `${(index * 37 + 11) % 100}%`, animationDelay: `-${((index * 13) % 39) / 10}s`, animationDuration: `${2.9 + ((index * 7) % 16) / 10}s` }} />)}</div>}
+      <div className={`wardrobe-result-card${result === 'won' ? ' is-win' : ''}`}><span>{result === 'won' ? 'КУРТКА НАЙДЕНА' : mistakes >= 3 ? 'ТРИ ОШИБКИ' : 'ВРЕМЯ ВЫШЛО'}</span>{result === 'won' && <div className="wardrobe-win-emblem" aria-hidden="true"><img src={`${ASSETS}coat.svg`} alt="" /><b>✓</b></div>}<h2>{result === 'won' ? 'Это она!' : 'Толпа уже у выхода.'}</h2>{result === 'won' && <p>Успел до того, как гардероб опустел.</p>}<button type="button" onClick={result === 'won' ? (passed ? onClose : onComplete) : restart}>{result === 'won' ? 'К фасаду ↗' : 'Попробовать ещё раз ↗'}</button></div>
     </div>}
   </div>;
 }

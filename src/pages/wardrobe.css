@@ -108,6 +108,12 @@
 .wardrobe-item-view { position: absolute; z-index: 2; inset: 0; background: #44364d; }
 .wardrobe-item-scene { position: relative; display: grid; place-items: center; height: 90%; overflow: hidden; background: linear-gradient(0deg, #302638 0 13%, #493950 13% 14%, #44364d 14%); }
 .wardrobe-item-ghost { position: absolute; left: 8%; top: 17%; height: 75%; opacity: .17; image-rendering: pixelated; }
+.wardrobe-item-focus { position: relative; width: min(52%, 530px); }
+.wardrobe-item-focus.is-receipt { width: min(48%, 440px); }
+.wardrobe-item-focus.is-pin { width: min(48%, 450px); }
+.wardrobe-item-close { position: absolute; z-index: 3; top: -23px; right: -23px; display: grid; place-items: center; width: 58px; height: 58px; padding: 0 0 5px; border: 4px solid #f4e7cd; border-radius: 50%; color: #f4e7cd; background: #a44f68; box-shadow: 5px 6px 0 #211a2b; cursor: pointer; font: 700 42px/1 Pixelify, monospace; transition: transform .16s steps(3, end), background .16s; }
+.wardrobe-item-close:hover, .wardrobe-item-close:focus-visible { background: #c5647d; transform: scale(1.13) rotate(8deg); }
+.wardrobe-item-close:focus-visible { outline: 3px solid #d7ed8e; outline-offset: 4px; }
 .wardrobe-find-note, .wardrobe-find-receipt, .wardrobe-find-pin { animation: wardrobe-find-pop .24s steps(4, end); }
 @keyframes wardrobe-find-pop { from { transform: translateY(14px) scale(.93); opacity: .4; } to { transform: translateY(0) scale(1); opacity: 1; } }
 .wardrobe-find-note { position: relative; width: min(88%, 330px); min-height: 160px; padding: 18px 22px; color: #392f46; background: repeating-linear-gradient(0deg, transparent 0 29px, #d6c6af 30px 31px), #f4e7cd; box-shadow: 5px 6px 0 #241e2a; transform: rotate(-1deg); }
@@ -127,17 +133,17 @@
 .wardrobe-find-pin > div { display: flex; align-items: center; gap: 15px; margin-top: 14px; }
 .wardrobe-find-pin img { width: 95px; height: 95px; image-rendering: pixelated; }
 .wardrobe-find-pin p { font: 700 19px/1.2 Pixelify, monospace; }
-.wardrobe-item-scene .wardrobe-find-note { width: min(52%, 530px); min-height: 310px; padding: 32px 42px; }
+.wardrobe-item-scene .wardrobe-find-note { width: 100%; min-height: 310px; padding: 32px 42px; }
 .wardrobe-item-scene .wardrobe-find-note > span { font-size: 31px; }
 .wardrobe-item-scene .wardrobe-find-note p { margin-top: 23px; font-size: clamp(34px, 3.7vw, 52px); }
 .wardrobe-item-scene .wardrobe-find-note i { right: 26px; bottom: 18px; font-size: 42px; }
-.wardrobe-item-scene .wardrobe-find-receipt { width: min(48%, 440px); min-height: 340px; padding: 34px 40px 48px; }
+.wardrobe-item-scene .wardrobe-find-receipt { width: 100%; min-height: 340px; padding: 34px 40px 48px; }
 .wardrobe-item-scene .wardrobe-find-receipt strong { font-size: 33px; }
 .wardrobe-item-scene .wardrobe-find-receipt span { margin-top: 12px; font-size: 15px; }
 .wardrobe-item-scene .wardrobe-find-receipt p { margin-top: 36px; font-size: 26px; }
 .wardrobe-item-scene .wardrobe-find-receipt small { font-size: 20px; }
 .wardrobe-item-scene .wardrobe-receipt-rule { margin: 33px 0 12px; }
-.wardrobe-item-scene .wardrobe-find-pin { width: min(48%, 450px); min-height: 320px; padding: 32px; }
+.wardrobe-item-scene .wardrobe-find-pin { width: 100%; min-height: 320px; padding: 32px; }
 .wardrobe-item-scene .wardrobe-find-pin > span { font-size: 17px; }
 .wardrobe-item-scene .wardrobe-find-pin > div { gap: 30px; margin-top: 35px; }
 .wardrobe-item-scene .wardrobe-find-pin img { width: 145px; height: 145px; }
@@ -158,6 +164,29 @@
 .wardrobe-result-card { width: min(420px, 95%); padding: 36px; text-align: center; color: #2a2430; background: #f3eee6; }
 .wardrobe-result-card span { font: 700 14px/1 Pixelify, monospace; letter-spacing: .06em; }
 .wardrobe-result-card h2 { margin: 17px 0; font-size: 35px; letter-spacing: -.05em; }
+.wardrobe-result.is-win { background: radial-gradient(circle at center, #6e526f 0, #3e304d 44%, #17121ee8 100%); }
+.wardrobe-result.is-win::before { content: ''; position: absolute; inset: -50%; opacity: .22; background: repeating-conic-gradient(from 0deg, #e9d8b8 0deg 7deg, transparent 7deg 17deg); animation: wardrobe-win-rays 18s linear infinite; }
+@keyframes wardrobe-win-rays { to { transform: rotate(360deg); } }
+.wardrobe-confetti { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.wardrobe-confetti i { position: absolute; top: 0; width: 11px; height: 17px; background: #dfabca; box-shadow: 3px 3px 0 #241e2a66; animation: wardrobe-confetti-fall linear infinite; }
+.wardrobe-confetti i:nth-child(4n) { width: 15px; height: 9px; background: #d7ed8e; }
+.wardrobe-confetti i:nth-child(4n + 1) { width: 8px; height: 16px; background: #f2c28e; }
+.wardrobe-confetti i:nth-child(4n + 2) { width: 12px; height: 12px; background: #c5a5ee; }
+@keyframes wardrobe-confetti-fall { from { transform: translate3d(-35px, -15vh, 0) rotate(0deg); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } to { transform: translate3d(35px, 110vh, 0) rotate(750deg); opacity: 0; } }
+.wardrobe-result-card.is-win { position: relative; z-index: 2; width: min(550px, 95%); padding: 28px 42px 38px; border: 4px solid #edcdad; color: #f6e8d7; background: #302638; box-shadow: 0 0 0 7px #302638, 0 0 0 11px #b58da8, 15px 19px 0 #1b1524; animation: wardrobe-win-pop .45s steps(6, end) both; }
+.wardrobe-result-card.is-win > span { display: block; padding: 10px 12px; color: #2c2434; background: #d7ed8e; font-size: 17px; }
+.wardrobe-win-emblem { position: relative; display: grid; place-items: center; width: 170px; height: 165px; margin: 18px auto 0; background: radial-gradient(circle, #69536d 0 58%, transparent 59%); }
+.wardrobe-win-emblem::before, .wardrobe-win-emblem::after { content: '✳'; position: absolute; color: #f6d99b; font: 700 40px/1 Pixelify, monospace; animation: wardrobe-win-spark 1s steps(4, end) infinite alternate; }
+.wardrobe-win-emblem::before { left: -20px; top: 15px; }
+.wardrobe-win-emblem::after { right: -18px; bottom: 8px; animation-delay: .4s; }
+.wardrobe-win-emblem img { width: 115px; height: 155px; object-fit: fill; image-rendering: pixelated; filter: drop-shadow(6px 7px 0 #241d2c); transform: rotate(-7deg); }
+.wardrobe-win-emblem b { position: absolute; right: 4px; bottom: 2px; display: grid; place-items: center; width: 60px; height: 60px; border: 4px solid #302638; border-radius: 50%; color: #302638; background: #d7ed8e; font: 700 42px/1 Pixelify, monospace; transform: rotate(10deg); }
+.wardrobe-result-card.is-win h2 { margin: 12px 0 6px; font: 700 clamp(46px, 5vw, 66px)/.9 Pixelify, monospace; text-shadow: 4px 5px 0 #946983; }
+.wardrobe-result-card.is-win p { margin: 13px 0 22px; color: #e0cadb; font: 700 16px/1.35 Pixelify, monospace; }
+.wardrobe-result-card.is-win button { min-height: 58px; margin-top: 0; color: #2d2433; background: #d7ed8e; font: 700 23px/1 Pixelify, monospace; }
+.wardrobe-result-card.is-win button:hover, .wardrobe-result-card.is-win button:focus-visible { background: #edf9bd; }
+@keyframes wardrobe-win-pop { from { transform: scale(.68) rotate(-5deg); opacity: 0; } 70% { transform: scale(1.06) rotate(1deg); opacity: 1; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes wardrobe-win-spark { from { transform: scale(.65) rotate(-18deg); opacity: .5; } to { transform: scale(1.2) rotate(18deg); opacity: 1; } }
 
 @media (max-width: 700px) {
   .wardrobe-topline { height: 9%; }
