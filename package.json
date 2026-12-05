@@ -1,0 +1,24 @@
+{
+  "name": "solyanka-night-2027",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web \".venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 3001\" \"vite --host 127.0.0.1 --port 3000 --strictPort\"",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "preview": ".venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 3000"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "concurrently": "10.1.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

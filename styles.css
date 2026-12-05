@@ -59,10 +59,6 @@ h1, h2, h3, p { margin-top: 0; }
 .hero-picture { display: block; position: absolute; inset: 0; }
 .hero-picture, .hero-picture img { width: 100%; height: 100%; }
 .hero-picture img { object-fit: cover; object-position: center center; image-rendering: pixelated; }
-.home-glow { position: absolute; width: 3.4%; height: 6.7%; background: #ffe0a2; mix-blend-mode: screen; box-shadow: 0 0 20px 8px #ffae45; animation: window-flicker 5.4s steps(1, end) infinite; pointer-events: none; }
-.home-glow-1 { left: 17.1%; top: 28%; animation-duration: 4.7s; animation-delay: -1.6s; }
-.home-glow-2 { left: 39%; top: 36.2%; animation-duration: 5.9s; animation-delay: -.6s; }
-.home-glow-3 { left: 63.7%; top: 34%; animation-duration: 6.7s; animation-delay: -3.1s; }
 .hero-image-index { position: absolute; right: clamp(24px, 4vw, 64px); top: 35px; font: 600 15px/1 Pixelify, monospace; letter-spacing: .08em; color: var(--text); text-shadow: 2px 2px #15131d; }
 @keyframes cover-drift { from { transform: scale(1.015) translateX(0); } to { transform: scale(1.055) translateX(-.65%); } }
 .home-intro { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; padding-block: clamp(72px, 9vw, 140px); border-bottom: 1px solid var(--line); }
@@ -83,10 +79,6 @@ h1, h2, h3, p { margin-top: 0; }
 .game-frame { position: relative; flex: none; height: 100%; width: auto; max-width: 100%; aspect-ratio: 1672 / 941; margin-inline: auto; background: #191626; overflow: hidden; }
 .facade-stage, .story-stage, .game-picture, .game-picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .game-picture img { object-fit: fill; image-rendering: pixelated; }
-.game-title { position: absolute; top: clamp(25px, 3.3vw, 52px); left: clamp(25px, 4vw, 60px); z-index: 2; text-shadow: 3px 3px #17131d; }
-.game-title .eyebrow { margin-bottom: 9px; }
-.game-title h1 { margin: 0; font: 700 clamp(46px, 5.3vw, 84px)/.9 Pixelify, monospace; letter-spacing: -.035em; }
-.game-title p:last-child { margin: 8px 0 0; font: 600 17px/1 Pixelify, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .facade-lights { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .window-glow { position: absolute; width: 4%; height: 8%; background: #ffe0a2; opacity: .08; mix-blend-mode: screen; box-shadow: 0 0 13px 5px #ffae45; animation: window-flicker 5.4s steps(1, end) infinite; }
 .window-glow.glow-1 { left: 21.3%; top: 49%; animation-duration: 4.7s; animation-delay: -1.6s; }
@@ -117,6 +109,7 @@ h1, h2, h3, p { margin-top: 0; }
 .floor-zone.is-locked .floor-zone-label, .floor-zone.is-locked .floor-zone-state { color: #e4e0eb; }
 .floor-zone.is-open:not(.is-passed) .floor-zone-label { color: var(--amber); }
 .floor-zone.is-passed .floor-zone-state { color: var(--amber); }
+.floor-zone.is-selected .floor-zone-label { text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .game-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; width: 100%; min-height: 70px; padding: 0 clamp(22px, 3vw, 48px); border-top: 1px solid var(--line); background: rgba(243, 242, 237, .97); display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; font: 700 13px/1.3 Manrope, Arial, sans-serif; letter-spacing: .02em; }
 .game-bar-progress { display: flex; align-items: center; gap: 20px; }
 .game-progress { color: var(--text); font: 800 24px/1 Manrope, Arial, sans-serif; letter-spacing: -.04em; }
@@ -212,10 +205,6 @@ h1, h2, h3, p { margin-top: 0; }
   .hero-image::after { background: linear-gradient(180deg, rgba(14, 11, 27, .7), rgba(14, 11, 27, .12) 48%, rgba(14, 11, 27, .3)); }
   .hero-image { inset: 0; }
   .hero-picture img { object-fit: cover; object-position: center center; }
-  .home-glow { width: 6%; height: 4.6%; }
-  .home-glow-1 { left: 13.6%; top: 32.8%; }
-  .home-glow-2 { left: 32.2%; top: 39.2%; }
-  .home-glow-3 { left: 52.3%; top: 45.7%; }
   .hero-image-index { display: none; }
   .hero-copy { min-height: calc(100dvh - 60px); padding: 28px 20px 116px; }
   .hero-copy .eyebrow { font-size: 12px; margin: 0 0 20px; }
@@ -236,10 +225,6 @@ h1, h2, h3, p { margin-top: 0; }
 
   .game-page { height: calc(100dvh - 60px - 68px); width: 100%; padding: 0; }
   .game-frame { aspect-ratio: 941 / 1672; height: 100%; width: auto; max-width: 100%; max-height: 100%; }
-  .game-title { top: 6%; left: 5%; }
-  .game-title .eyebrow { font-size: 9px; margin-bottom: 10px; }
-  .game-title h1 { font-size: clamp(38px, 11vw, 64px); }
-  .game-title p:last-child { font-size: 10px; }
   .window-glow { width: 6%; height: 5%; }
   .window-glow.glow-1 { left: 13%; top: 51%; }
   .window-glow.glow-2 { left: 72%; top: 42%; }
