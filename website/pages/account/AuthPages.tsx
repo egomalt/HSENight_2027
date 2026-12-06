@@ -44,7 +44,7 @@ export function RegisterPage() {
   }
 
   return <AuthLayout title="Регистрация" lead="Создай аккаунт и подтверди почту — после этого запись на событие станет активной.">
-    {done ? <div className="account-result"><Message text={done.message} /><DevLink href={done.debug_link} label="Подтвердить почту" /><a href="/account">Открыть кабинет</a></div> : <form className="account-form" onSubmit={submit}>
+    {done ? <div className="account-result"><Message text={done.message} /><DevLink href={done.debug_link} label="Подтвердить почту" /><a href="/account/profile">Открыть кабинет</a></div> : <form className="account-form" onSubmit={submit}>
       <label>Как к тебе обращаться<input name="name" autoComplete="name" minLength={2} maxLength={80} required placeholder="Имя и фамилия" /></label>
       <label>Почта<input name="email" type="email" autoComplete="email" required placeholder="name@example.com" /></label>
       <label>Пароль<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required placeholder="От 12 символов" /></label>
@@ -66,7 +66,7 @@ export function LoginPage() {
     setBusy(true); setError('');
     try {
       await api<ActionResult>('/auth/login', 'POST', { email: data.get('email'), password: data.get('password') });
-      window.location.assign('/account');
+      window.location.assign('/account/profile');
     } catch (reason) { setError((reason as Error).message); setBusy(false); }
   }
 
@@ -145,7 +145,7 @@ export function VerifyPage() {
   }
 
   return <AuthLayout title="Подтверждение почты">
-    {done ? <div className="account-result"><h2>Ты в списке.</h2><a className="account-submit as-link" href="/account">В кабинет ↗</a></div> : <div className="account-result"><p>{token ? 'Подтверди адрес, чтобы завершить регистрацию.' : 'В ссылке нет кода подтверждения. Открой ссылку из письма.'}</p>{error && <Message text={error} error />}<button className="account-submit" type="button" disabled={!token || busy} onClick={confirm}>{busy ? 'Подтверждаем…' : 'Подтвердить почту ↗'}</button></div>}
+    {done ? <div className="account-result"><h2>Ты в списке.</h2><a className="account-submit as-link" href="/account/profile">В кабинет ↗</a></div> : <div className="account-result"><p>{token ? 'Подтверди адрес, чтобы завершить регистрацию.' : 'В ссылке нет кода подтверждения. Открой ссылку из письма.'}</p>{error && <Message text={error} error />}<button className="account-submit" type="button" disabled={!token || busy} onClick={confirm}>{busy ? 'Подтверждаем…' : 'Подтвердить почту ↗'}</button></div>}
   </AuthLayout>;
 }
 

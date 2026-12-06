@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Poster;
+  src: url('./assets/home/display.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
 .site-header { height: 68px; padding: 0 clamp(20px, 3.5vw, 64px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 20; background: var(--bg); }
 .brand { font: 700 28px/1 Pixelify, monospace; text-decoration: none; letter-spacing: -.035em; }
 .brand-dot, .title-period { color: var(--amber); }

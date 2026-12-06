@@ -53,6 +53,7 @@ def wardrobe_preview():
 @app.get("/register", include_in_schema=False)
 @app.get("/login", include_in_schema=False)
 @app.get("/account", include_in_schema=False)
+@app.get("/account/profile", include_in_schema=False)
 @app.get("/verify", include_in_schema=False)
 @app.get("/forgot-password", include_in_schema=False)
 @app.get("/reset-password", include_in_schema=False)

@@ -4,13 +4,14 @@ import { SiteHeader } from './components/SiteChrome';
 import { Home } from './pages/Home';
 import { Schedule } from './pages/Schedule';
 import { About } from './pages/About';
+import { ApplicationPage } from './pages/account/ApplicationPage';
 import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
 import '../shared/global.css';
 import './site.css';
 
 const Game = lazy(() => import('../mini-game/Game').then(({ Game }) => ({ default: Game })));
 const accountPages: Partial<Record<string, ComponentType>> = {
-  '/account': AccountPage,
+  '/account/profile': AccountPage,
   '/register': RegisterPage,
   '/login': LoginPage,
   '/verify': VerifyPage,
@@ -20,6 +21,7 @@ const accountPages: Partial<Record<string, ComponentType>> = {
 
 const route = window.location.pathname.replace(/\/$/, '') || '/';
 const AccountScreen = accountPages[route];
+const isApplication = route === '/account';
 const titles: Record<string, string> = {
   '/': 'THERE YOU ARE • 20–21 февраля 2027',
   '/schedule': 'Расписание — Ночь Солянки',
@@ -27,7 +29,8 @@ const titles: Record<string, string> = {
   '/about': 'О событии — Ночь Солянки',
   '/register': 'Регистрация — Ночь Солянки',
   '/login': 'Вход — Ночь Солянки',
-  '/account': 'Мой аккаунт — Ночь Солянки',
+  '/account': 'Заявка • THERE YOU ARE',
+  '/account/profile': 'Мой аккаунт — Ночь Солянки',
   '/verify': 'Подтверждение почты — Ночь Солянки',
   '/forgot-password': 'Восстановление пароля — Ночь Солянки',
   '/reset-password': 'Новый пароль — Ночь Солянки',
@@ -36,14 +39,18 @@ const titles: Record<string, string> = {
 document.title = titles[route] ?? titles['/'];
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen));
-const isHome = !AccountScreen && !['/game', '/schedule', '/about'].includes(route);
+const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about'].includes(route);
 document.documentElement.classList.toggle('poster-home', isHome);
+document.documentElement.classList.toggle('application-theme', isApplication);
 if (isHome) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffb410');
+} else if (isApplication) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }
 
 function App() {
   if (isHome) return <Home />;
+  if (isApplication) return <ApplicationPage />;
 
   return (
     <>

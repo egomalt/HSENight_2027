@@ -5,7 +5,7 @@ const links = [
   ['/schedule', 'Расписание'],
   ['/game', 'Мини-игра'],
   ['/about', 'О событии'],
-  ['/account', 'Кабинет'],
+  ['/account/profile', 'Кабинет'],
 ] as const;
 
 export function SiteHeader({ route, plain = false }: { route: string; plain?: boolean }) {
