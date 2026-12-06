@@ -1,0 +1,111 @@
+@font-face {
+  font-family: Poster;
+  src: url('../../assets/home/display.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
+html.poster-home {
+  --poster-nav-height: 3rem;
+  color-scheme: light;
+  scroll-behavior: auto;
+}
+
+.poster-home body {
+  min-height: 100dvh;
+  background: #ffc90e;
+  color: #120f06;
+  font-family: Arial, sans-serif;
+}
+
+.poster-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  height: var(--poster-nav-height);
+  padding: 3px 4px;
+  background: #000;
+  color: #fff;
+}
+
+.poster-nav a {
+  display: grid;
+  place-items: center;
+  width: min(25%, 8.75rem);
+  min-height: 2.25rem;
+  padding-inline: 3px;
+  color: inherit;
+  font: 700 0.875rem/1.1 Arial, sans-serif;
+  text-align: center;
+  text-decoration: none;
+}
+
+.poster-nav a:hover,
+.poster-nav a[aria-current='page'] {
+  background: #242424;
+}
+
+.poster-nav a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+
+.home-poster {
+  position: relative;
+  height: calc(100dvh - var(--poster-nav-height));
+  overflow: hidden;
+  background: #ffce00;
+  color: #100d06;
+}
+
+.home-poster canvas {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.home-poster.is-ready canvas {
+  visibility: visible;
+}
+
+.poster-copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: column;
+}
+
+.poster-copy h1 {
+  margin: 0;
+  font: 800 min(18vw, 68vh)/0.75 Poster, Arial, sans-serif;
+  letter-spacing: -0.059em;
+  transform: scaleX(0.4);
+  white-space: nowrap;
+}
+
+.home-poster.is-ready h1 {
+  opacity: 0;
+}
+
+.poster-copy p {
+  position: absolute;
+  top: 62%;
+  margin: 0;
+  transform: translateY(-50%);
+  font: 700 min(1.42vw, 2.05vh)/1 Arial, sans-serif;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.poster-scroll-space {
+  height: 74dvh;
+}

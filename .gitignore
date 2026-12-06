@@ -5,3 +5,4 @@ __pycache__/
 node_modules/
 dist/
 website/data/*.sqlite3*
+/website/refs/

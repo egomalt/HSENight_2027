@@ -21,7 +21,7 @@ const accountPages: Partial<Record<string, ComponentType>> = {
 const route = window.location.pathname.replace(/\/$/, '') || '/';
 const AccountScreen = accountPages[route];
 const titles: Record<string, string> = {
-  '/': 'Ночь Солянки — 20–21 февраля 2027',
+  '/': 'THERE YOU ARE • 20–21 февраля 2027',
   '/schedule': 'Расписание — Ночь Солянки',
   '/game': 'Мини-игра — Ночь Солянки',
   '/about': 'О событии — Ночь Солянки',
@@ -36,16 +36,22 @@ const titles: Record<string, string> = {
 document.title = titles[route] ?? titles['/'];
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen));
+const isHome = !AccountScreen && !['/game', '/schedule', '/about'].includes(route);
+document.documentElement.classList.toggle('poster-home', isHome);
+if (isHome) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffb410');
+}
 
 function App() {
+  if (isHome) return <Home />;
+
   return (
     <>
       <SiteHeader route={route} plain={Boolean(AccountScreen)} />
       {AccountScreen ? <AccountScreen />
         : route === '/game' ? <Suspense fallback={<main className="game-loading" role="status">Загрузка игры…</main>}><Game /></Suspense>
         : route === '/schedule' ? <Schedule />
-        : route === '/about' ? <About />
-        : <Home />}
+        : <About />}
     </>
   );
 }
