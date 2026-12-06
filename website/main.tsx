@@ -4,6 +4,7 @@ import { SiteHeader } from './components/SiteChrome';
 import { Home } from './pages/Home';
 import { Schedule } from './pages/Schedule';
 import { About } from './pages/About';
+import { siteYellow } from './theme';
 import { ApplicationPage } from './pages/account/ApplicationPage';
 import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
 import '../shared/global.css';
@@ -37,13 +38,14 @@ const titles: Record<string, string> = {
 };
 
 document.title = titles[route] ?? titles['/'];
+document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen));
 const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about'].includes(route);
 document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('application-theme', isApplication);
 if (isHome) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffb410');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', siteYellow);
 } else if (isApplication) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }

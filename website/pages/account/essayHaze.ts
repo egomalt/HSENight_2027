@@ -1,4 +1,7 @@
+import { siteYellowRgb } from '../../theme';
+
 const { sin, exp, hypot, min, max } = Math;
+const { red, green, blue } = siteYellowRgb;
 
 function smooth(value: number) {
   const t = min(1, max(0, value));
@@ -28,9 +31,9 @@ export function paintEssayHaze(canvas: HTMLCanvasElement) {
       const glow = 0.255 * exp(-(((folds - 0.05) / 0.12) ** 2));
       const grain = (Math.random() - 0.5) * 7;
 
-      picture.data[pixel] = 19 + 231 * (1 - shade) + 28 * glow + grain;
-      picture.data[pixel + 1] = 12 + 180 * (1 - shade) + 39 * glow + grain;
-      picture.data[pixel + 2] = 4 + 17 * (1 - shade) + 18 * glow;
+      picture.data[pixel] = 19 + (red - 24) * (1 - shade) + 28 * glow + grain;
+      picture.data[pixel + 1] = 12 + (green - 21) * (1 - shade) + 39 * glow + grain;
+      picture.data[pixel + 2] = 4 + (blue + 3) * (1 - shade) + 18 * glow;
       picture.data[pixel + 3] = 255 * alpha;
     }
   }

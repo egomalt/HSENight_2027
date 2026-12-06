@@ -6,7 +6,7 @@ html.poster-home {
 
 .poster-home body {
   min-height: 100dvh;
-  background: #ffc90e;
+  background: var(--site-yellow);
   color: #120f06;
   font-family: Arial, sans-serif;
 }
@@ -15,7 +15,7 @@ html.poster-home {
   position: relative;
   height: calc(100dvh - var(--poster-nav-height));
   overflow: hidden;
-  background: #ffce00;
+  background: var(--site-yellow);
   color: #100d06;
 }
 

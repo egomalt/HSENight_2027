@@ -1,12 +1,12 @@
 html.application-theme {
   color-scheme: only light;
   --application-ink: #141007;
-  --application-yellow: #ffcf13;
+  --application-yellow: var(--site-yellow);
 }
 
 .application-theme body {
   min-height: 100dvh;
-  background: #ffca13;
+  background: var(--application-yellow);
   color: var(--application-ink);
   font-family: Arial, sans-serif;
 }
@@ -60,7 +60,7 @@ html.application-theme {
   padding: .6rem .75rem;
   border: 1px solid #14100785;
   border-radius: 0;
-  background: #ffe478;
+  background: color-mix(in srgb, var(--application-yellow) 58%, white);
   color: inherit;
   font: inherit;
   font-weight: 400;
@@ -144,7 +144,7 @@ html.application-theme {
   inset: auto auto -.65rem 0;
   margin: 0;
   padding: .4rem .7rem;
-  background: #ffca13;
+  background: var(--application-yellow);
   color: var(--application-ink);
   font-size: .875rem;
   font-weight: 700;

@@ -1,3 +1,5 @@
+:root { --amber: var(--site-yellow); }
+
 @font-face {
   font-family: Poster;
   src: url('./assets/home/display.ttf') format('truetype');

@@ -1,5 +1,8 @@
+import { siteYellowRgb } from '../../theme';
+
 const title = 'THERE YOU ARE';
 const { exp, hypot, max, min, sin } = Math;
+const { red, green, blue } = siteYellowRgb;
 
 const clamp = (value: number) => min(1, max(0, value));
 
@@ -59,9 +62,9 @@ function preparePoster(
       const ink = sharp[pixel + 3] / 255;
       const grain = (Math.random() + Math.random() - 1) * 14;
       const light = 1 - 0.13 * ((x / width - 0.5) ** 2 + (y / height - 0.5) ** 2);
-      background[pixel] = (261 * light * (1 - ink) + 13 * ink + grain) * (1 - fade) + 255 * fade;
-      background[pixel + 1] = ((204 * light + 7 * y / height) * (1 - ink) + 10 * ink + grain) * (1 - fade) + 201 * fade;
-      background[pixel + 2] = 14 + (-9 * ink + grain * 0.8) * (1 - fade);
+      background[pixel] = ((red + 6) * light * (1 - ink) + 13 * ink + grain) * (1 - fade) + red * fade;
+      background[pixel + 1] = (((green + 3) * light + 7 * y / height) * (1 - ink) + 10 * ink + grain) * (1 - fade) + green * fade;
+      background[pixel + 2] = blue + ((5 - blue) * ink + grain * 0.8) * (1 - fade);
       background[pixel + 3] = 255;
     }
   }
@@ -119,10 +122,10 @@ function preparePoster(
         const shade = clamp(0.05 + 0.76 * pools + 0.52 * ink);
         const glow = 0.255 * reflection;
         const pixel = (row * width + column) * 4;
-        const grain = (background[pixel + 2] - (14 - 9 * sharp[pixel + 3] / 255)) * 0.62;
-        output[pixel] += (19 + 231 * (1 - shade) + 28 * glow + grain - output[pixel]) * coverage;
-        output[pixel + 1] += (12 + 180 * (1 - shade) + 39 * glow + grain - output[pixel + 1]) * coverage;
-        output[pixel + 2] += (4 + 17 * (1 - shade) + 18 * glow + grain * 0.5 - output[pixel + 2]) * coverage;
+        const grain = (background[pixel + 2] - (blue + (5 - blue) * sharp[pixel + 3] / 255)) * 0.62;
+        output[pixel] += (19 + (red - 24) * (1 - shade) + 28 * glow + grain - output[pixel]) * coverage;
+        output[pixel + 1] += (12 + (green - 21) * (1 - shade) + 39 * glow + grain - output[pixel + 1]) * coverage;
+        output[pixel + 2] += (4 + (blue + 3) * (1 - shade) + 18 * glow + grain * 0.5 - output[pixel + 2]) * coverage;
       }
     }
 

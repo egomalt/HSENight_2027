@@ -1,6 +1,6 @@
 .poster-topbar {
   --poster-nav-ink: #141007;
-  --poster-nav-yellow: #ffcf13;
+  --poster-nav-yellow: var(--site-yellow);
   position: sticky;
   top: 0;
   z-index: 2;
@@ -38,12 +38,12 @@
 }
 
 .poster-nav a:hover {
-  background: #ffcf1316;
+  background: color-mix(in srgb, var(--poster-nav-yellow) 8.6%, transparent);
 }
 
 .poster-nav a[aria-current='page'] {
   border-block-end-color: var(--poster-nav-yellow);
-  background: #ffcf1314;
+  background: color-mix(in srgb, var(--poster-nav-yellow) 7.8%, transparent);
 }
 
 .poster-account {
@@ -54,7 +54,7 @@
 }
 
 .poster-account[aria-current='page'] {
-  background: #ffcf1314;
+  background: color-mix(in srgb, var(--poster-nav-yellow) 7.8%, transparent);
 }
 
 .poster-account:hover {
