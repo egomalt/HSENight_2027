@@ -3,10 +3,9 @@ import { mountPosterGlass } from './home/posterGlass';
 import './home/home.css';
 
 const homeLinks = [
-  ['/game', 'Мини-игра'],
-  ['/account', 'Кабинет'],
   ['/', 'Главная'],
   ['/schedule', 'Расписание'],
+  ['/game', 'Мини-игра'],
 ] as const;
 
 export function Home() {
@@ -21,13 +20,16 @@ export function Home() {
 
   return (
     <>
-      <nav className="poster-nav" aria-label="Основная навигация">
-        {homeLinks.map(([href, label]) => (
-          <a key={href} href={href} aria-current={href === '/' ? 'page' : undefined}>
-            {label}
-          </a>
-        ))}
-      </nav>
+      <div className="poster-topbar">
+        <nav className="poster-nav" aria-label="Основная навигация">
+          {homeLinks.map(([href, label]) => (
+            <a key={href} href={href} aria-current={href === '/' ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <a className="poster-account" href="/account">Войти</a>
+      </div>
       <main className={posterReady ? 'home-poster is-ready' : 'home-poster'}>
         <canvas ref={canvas} aria-hidden="true" />
         <header className="poster-copy">
