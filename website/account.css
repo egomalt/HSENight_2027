@@ -1,0 +1,83 @@
+body.account-theme {
+  color-scheme: light;
+  background: white;
+  color: black;
+  font-family: system-ui, sans-serif;
+}
+
+.account-theme button {
+  font: revert;
+}
+
+.account-theme :focus-visible {
+  outline: revert;
+  outline-offset: revert;
+}
+
+.account-header {
+  padding: 16px;
+  border-bottom: 1px solid;
+}
+
+.account-header nav,
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+
+.account-page {
+  width: min(100% - 32px, 560px);
+  margin: 32px auto;
+}
+
+.account-form,
+.account-form label,
+.account-result {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.account-form label {
+  width: min(100%, 320px);
+  gap: 4px;
+}
+
+.account-form input {
+  width: 100%;
+  font-size: 1rem;
+}
+
+.account-footnote,
+.account-result > * {
+  margin: 0;
+}
+
+.account-ticket,
+.account-message {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid;
+}
+
+.account-ticket > * {
+  display: block;
+  margin: 0 0 8px;
+}
+
+.account-ticket > :last-child {
+  margin-bottom: 0;
+}
+
+.account-person {
+  overflow-wrap: anywhere;
+}
+
+.account-theme .site-footer {
+  border-color: currentColor;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+}
