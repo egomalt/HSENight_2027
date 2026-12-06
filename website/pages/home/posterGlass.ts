@@ -1,5 +1,12 @@
 const title = 'THERE YOU ARE';
-const { abs, exp, hypot, max, min } = Math;
+const { exp, hypot, max, min, sin } = Math;
+
+const clamp = (value: number) => min(1, max(0, value));
+
+function smooth(value: number) {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+}
 
 function preparePoster(
   canvas: HTMLCanvasElement,
@@ -9,13 +16,11 @@ function preparePoster(
   const { clientWidth, clientHeight } = canvas;
   if (!clientWidth || !clientHeight) return;
 
-  const scale = min(window.devicePixelRatio, 2300 / clientWidth);
-  const width = canvas.width = Math.round(clientWidth * scale);
-  const height = canvas.height = Math.round(clientHeight * scale);
-  const cell = max(1, Math.round(min(width * 0.076, height * 0.116)));
+  const scale = min(window.devicePixelRatio, 2300 / max(clientWidth, clientHeight));
+  const width = canvas.width = max(1, Math.round(clientWidth * scale));
+  const height = canvas.height = max(1, Math.round(clientHeight * scale));
+  const cell = max(1, Math.round(min(width * 0.081, height * 0.118)));
   const left = width - cell * 2.51;
-  const radius = cell * 0.192;
-  const gridHalf = 1.5 * cell;
 
   const plate = document.createElement('canvas');
   plate.width = width;
@@ -42,7 +47,7 @@ function preparePoster(
   lettering.resetTransform();
   lettering.clearRect(0, 0, width, height);
   lettering.restore();
-  lettering.filter = `blur(${cell * 0.166}px)`;
+  lettering.filter = `blur(${cell * 0.105}px)`;
   lettering.fillText(title, 0, baseline);
   const blurred = lettering.getImageData(0, 0, width, height).data;
 
@@ -64,7 +69,7 @@ function preparePoster(
   context.putImageData(poster, 0, 0);
   const frame = context.createImageData(width, height);
   const output = frame.data;
-  const falloff = cell * 0.065;
+  const falloff = cell * 0.31;
   const dirtyLeft = max(0, Math.floor(left - falloff));
   let previousOffset: number | undefined;
   let previousTop: number | undefined;
@@ -75,7 +80,7 @@ function preparePoster(
     if (offset === previousOffset) return;
     previousOffset = offset;
 
-    const top = height * 0.044 + offset;
+    const top = height * 0.27 + offset;
     const gridTop = min(height, max(0, Math.floor(top - falloff)));
     const gridBottom = min(height, Math.ceil(top + 3 * cell + falloff));
     const dirtyTop = min(gridTop, previousTop ?? gridTop);
@@ -90,59 +95,34 @@ function preparePoster(
       output.set(background.subarray(from, to), from);
     }
 
-    const centerX = left + gridHalf;
-    const centerY = top + gridHalf;
     for (let row = gridTop; row < gridBottom; row++) {
-      const gridY = row - centerY;
-      const cellY = (row - top) / cell;
-      const y = (cellY - Math.floor(cellY) - 0.5) * cell;
+      const y = (row - top) / cell;
       for (let column = dirtyLeft; column < width; column++) {
-        const gridX = column - centerX;
-        const ax = abs(gridX) - gridHalf + radius;
-        const ay = abs(gridY) - gridHalf + radius;
-        const dx = max(0, ax);
-        const dy = max(0, ay);
-        const length = hypot(dx, dy);
-        const depth = radius - length - min(0, max(ax, ay));
-        const pixel = (row * width + column) * 4;
+        const x = (column - left) / cell;
+        // Blend the irregular outline into the poster behind it.
+        const outline = hypot((x - 1.69) * 0.73, (y - 1.53) * 0.69);
+        const breakup = 0.14 * sin(6.7 * y + 1.6 * x) + 0.07 * sin(14 * x - 8 * y);
+        const coverage = smooth((1.12 - outline + breakup) / 0.31);
+        if (coverage === 0) continue;
 
-        if (depth < 0) {
-          const shadow = 0.135 * exp(depth / (cell * 0.032));
-          for (let channel = 0; channel < 3; channel++) {
-            output[pixel + channel] *= 1 - shadow;
-          }
-          continue;
-        }
-
-        // The entire grid has one rounded outline, including at the tile seams.
-        const cellX = (column - left) / cell;
-        const x = (cellX - Math.floor(cellX) - 0.5) * cell;
-        const seamDepth = cell / 2 - max(abs(x), abs(y));
-        const atOutline = depth < seamDepth;
-        const nx = atOutline
-          ? Math.sign(gridX) * (length ? dx / length : Number(ax > ay))
-          : Math.sign(x) * Number(abs(x) > abs(y));
-        const ny = atOutline
-          ? Math.sign(gridY) * (length ? dy / length : Number(ay >= ax))
-          : Math.sign(y) * Number(abs(y) >= abs(x));
-        const t = min(depth, seamDepth) / cell;
-        const curve = 0.122 * exp(-t * 32);
-        const sampleX = min(width - 1, max(0, Math.round(column - x * 0.21 - nx * curve * cell)));
-        const sampleY = min(height - 1, max(0, Math.round(row - y * 0.21 - ny * curve * cell)));
+        const warpedX = x + 0.025 * sin(8 * y + x) + 0.014 * sin(21 * y);
+        const warpedY = y + 0.029 * sin(7 * x - y) + 0.013 * sin(18 * x + 1.5);
+        const wave = sin(5.1 * x + 3.4 * y + 1.4 * sin(4 * y - 2 * x)) * 0.115;
+        const crossWave = sin(4.5 * y - 3.7 * x + 1.3 * sin(5 * x)) * 0.12;
+        const sampleX = min(width - 1, max(0, Math.round(column + cell * (wave + 0.16 * sin(2 * Math.PI * warpedX)))));
+        const sampleY = min(height - 1, max(0, Math.round(row + cell * (crossWave + 0.16 * sin(2 * Math.PI * warpedY)))));
         const ink = blurred[(sampleY * width + sampleX) * 4 + 3] / 255;
-        const reflection = abs(nx * 0.76 + ny * 0.65) ** 4;
-        const rim = exp(-t * 93);
-        const shine = 0.054 + 0.055 * (0.5 - y / cell)
-          + (0.14 + 0.55 * reflection) * rim + 0.14 * exp(-t * 26) * reflection;
-        const shadow = 0.18 * exp(-abs(t - 0.036) * 46) + 0.052 * exp(-t * 10);
-        const grain = background[pixel + 2] - (14 - 9 * sharp[pixel + 3] / 255);
-        const green = 201 + 7 * row / height;
-        const reflectionMix = min(1, shine);
-        const transmission = (1 - shadow) * (1 - reflectionMix);
-        const reflected = 255 * reflectionMix + grain;
-        output[pixel] = (259 * (1 - ink) + 13 * ink) * transmission + reflected;
-        output[pixel + 1] = (green * (1 - ink) + 10 * ink) * transmission + reflected;
-        output[pixel + 2] = (13 * (1 - ink) + 5 * ink) * transmission + reflected;
+        const folds = sin(4.9 * x - 3.1 * y + 2.25 * sin(3.2 * y + x))
+          + 0.65 * sin(6.9 * y + 4.4 * x + 1.3 * sin(5 * x));
+        const pools = smooth((folds + 0.78) / 1.9);
+        const reflection = exp(-(((folds - 0.05) / 0.12) ** 2));
+        const shade = clamp(0.05 + 0.76 * pools + 0.52 * ink);
+        const glow = 0.255 * reflection;
+        const pixel = (row * width + column) * 4;
+        const grain = (background[pixel + 2] - (14 - 9 * sharp[pixel + 3] / 255)) * 0.62;
+        output[pixel] += (19 + 231 * (1 - shade) + 28 * glow + grain - output[pixel]) * coverage;
+        output[pixel + 1] += (12 + 180 * (1 - shade) + 39 * glow + grain - output[pixel + 1]) * coverage;
+        output[pixel + 2] += (4 + 17 * (1 - shade) + 18 * glow + grain * 0.5 - output[pixel + 2]) * coverage;
       }
     }
 
