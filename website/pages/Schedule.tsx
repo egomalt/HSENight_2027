@@ -45,7 +45,11 @@ export function Schedule() {
     return () => { controller.abort(); window.clearInterval(timer); };
   }, []);
 
-  const events = useMemo(() => [...(data?.events ?? [])].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)), [data]);
+  const events = useMemo(() => [...(data?.events ?? [])].sort((a, b) => {
+    if (!a.start) return b.start ? 1 : 0;
+    if (!b.start) return -1;
+    return Date.parse(a.start) - Date.parse(b.start);
+  }), [data]);
   const filtered = useMemo(() => events.filter(event => building === 'Все корпуса' || event.building === building), [events, building]);
   const groups = useMemo(() => {
     const result = new Map<string, ScheduleEvent[]>();
@@ -57,14 +61,15 @@ export function Schedule() {
     return [...result];
   }, [filtered]);
 
-  const current = events.filter(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
-  const next = events.find(event => Date.parse(event.start) > now);
+  const timed = events.filter(event => event.start);
+  const current = timed.filter(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
+  const next = timed.find(event => Date.parse(event.start) > now);
   let statusTitle = '';
   let statusDetail = '';
-  if (events.length) {
-    if (now < Date.parse(events[0].start)) {
+  if (timed.length) {
+    if (now < Date.parse(timed[0].start)) {
       statusTitle = 'До начала';
-      statusDetail = `Ночь стартует 20 февраля в ${time(events[0].start)} МСК`;
+      statusDetail = `Первое событие ${Number(timed[0].start.slice(8, 10))} февраля в ${time(timed[0].start)} МСК`;
     } else if (current.length) {
       statusTitle = 'Сейчас идёт';
       statusDetail = current.map(event => event.title).join(' · ');
@@ -83,7 +88,7 @@ export function Schedule() {
       <main className="editorial-page schedule-page content-width">
         <p className="eyebrow">20—21 ФЕВРАЛЯ 2027 / МОСКВА</p>
         <div className="schedule-heading"><h1>Расписание<span className="title-period">.</span></h1><p>Прямая ссылка для QR: <span>/schedule</span></p></div>
-        <div className="demo-note"><strong>Деморасписание</strong><span>Программа и аудитории примерные. Точные данные появятся позже.</span></div>
+        {data?.demo && <div className="demo-note"><strong>Деморасписание</strong><span>Программа и аудитории примерные. Точные данные появятся позже.</span></div>}
         <div className="live-status" aria-live="polite">
           {data && <><span className="status-pulse" aria-hidden="true" /><div><strong>{statusTitle}</strong><p>{statusDetail}</p>{current.length > 0 && next && <span className="next-line">Далее в {time(next.start)} — {next.title}</span>}</div></>}
         </div>
@@ -98,8 +103,8 @@ export function Schedule() {
             const showDate = date !== lastDate;
             lastDate = date;
             return <Fragment key={start}>
-              {showDate && <p className="timeline-day">{date === '2027-02-20' ? '20 ФЕВРАЛЯ · СУББОТА' : '21 ФЕВРАЛЯ · ВОСКРЕСЕНЬЕ'}</p>}
-              <section className="time-group"><h2>{time(start)}</h2><div className="time-events">
+              {start && showDate && <p className="timeline-day">{date === '2027-02-20' ? '20 ФЕВРАЛЯ · СУББОТА' : '21 ФЕВРАЛЯ · ВОСКРЕСЕНЬЕ'}</p>}
+              <section className="time-group"><h2>{start ? time(start) : 'Без времени'}</h2><div className="time-events">
                 {items.map(event => <article key={event.id} className={`schedule-event${Date.parse(event.start) <= now && now < Date.parse(event.end) ? ' is-current' : ''}`}>
                   <div><span className="event-kind">{event.kind}</span><h3>{event.title}</h3></div>
                   <p>{event.building} <span aria-hidden="true">/</span> {event.room}</p>

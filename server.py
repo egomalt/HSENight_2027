@@ -1,12 +1,13 @@
 """FastAPI backend for the Ночь Солянки demo."""
 
 from pathlib import Path
-import json
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from website.backend.accounts import router as accounts_router
+from website.backend.applications import router as applications_router
+from website.backend.schedule import public_schedule, router as schedule_router
 from website.backend.storage import init_db
 
 
@@ -15,6 +16,8 @@ DIST = ROOT / "dist"
 app = FastAPI(title="Ночь Солянки", docs_url=None, redoc_url=None)
 init_db()
 app.include_router(accounts_router)
+app.include_router(applications_router)
+app.include_router(schedule_router)
 app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), name="assets")
 
 
@@ -32,8 +35,13 @@ async def security_headers(request, call_next):
 @app.get("/api/schedule")
 def get_schedule():
     """Read the editable demo programme on each request."""
-    data = json.loads((ROOT / "website" / "data" / "schedule.json").read_text(encoding="utf-8"))
-    return JSONResponse(data, headers={"Cache-Control": "no-store"})
+    return JSONResponse(public_schedule())
+
+
+@app.get("/admin", include_in_schema=False)
+@app.get("/admin.html", include_in_schema=False)
+def admin_page():
+    return FileResponse(DIST / "admin.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/favicon.svg", include_in_schema=False)

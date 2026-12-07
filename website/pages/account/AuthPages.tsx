@@ -59,6 +59,8 @@ export function RegisterPage() {
 export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const next = new URLSearchParams(window.location.search).get('next');
+  const adminLogin = next === 'admin';
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,13 +68,13 @@ export function LoginPage() {
     setBusy(true); setError('');
     try {
       await api<ActionResult>('/auth/login', 'POST', { email: data.get('email'), password: data.get('password') });
-      window.location.assign('/account/profile');
+      window.location.assign(next === 'admin' ? '/admin' : next === 'application' ? '/account' : '/account/profile');
     } catch (reason) { setError((reason as Error).message); setBusy(false); }
   }
 
   return <AuthLayout title="Вход в кабинет">
     <form className="account-form" onSubmit={submit}>
-      <label>Почта<input name="email" type="email" autoComplete="email" required placeholder="name@example.com" /></label>
+      <label>{adminLogin ? 'Почта или логин' : 'Почта'}<input name="email" type={adminLogin ? 'text' : 'email'} autoComplete="username" required placeholder="name@example.com" /></label>
       <label>Пароль<input name="password" type="password" autoComplete="current-password" required placeholder="Твой пароль" /></label>
       {error && <Message text={error} error />}
       <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Входим…' : 'Войти ↗'}</button>

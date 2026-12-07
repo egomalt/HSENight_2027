@@ -21,6 +21,8 @@ from .storage import connect, init_db
 
 router = APIRouter(prefix="/api", tags=["accounts"])
 SESSION_COOKIE = "solyanka_session"
+LOCAL_ADMIN_EMAIL = "admin@localhost.test"
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 SESSION_SECONDS = 7 * 24 * 60 * 60
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**15, 8, 3
@@ -103,6 +105,16 @@ def is_development() -> bool:
     return os.getenv("SOLYANKA_ENV") == "development"
 
 
+def local_admin_available(request: Request) -> bool:
+    return (
+        is_development()
+        and not os.getenv("SOLYANKA_PUBLIC_URL")
+        and request.url.hostname in LOOPBACK_HOSTS
+        and request.client is not None
+        and request.client.host in LOOPBACK_HOSTS
+    )
+
+
 def mail_ready() -> None:
     if not is_development() and (not os.getenv("SOLYANKA_SMTP_HOST") or not os.getenv("SOLYANKA_SMTP_FROM") or not os.getenv("SOLYANKA_PUBLIC_URL", "").startswith("https://") or (os.getenv("SOLYANKA_SMTP_USER") and not os.getenv("SOLYANKA_SMTP_PASSWORD"))):
         raise HTTPException(503, "Регистрация временно недоступна")
@@ -162,7 +174,7 @@ def current_user(request: Request) -> sqlite3.Row:
         raise HTTPException(401, "Войдите в аккаунт")
     with connect() as db:
         row = db.execute("SELECT u.id, u.name, u.email, u.email_verified, s.csrf_token FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?", (digest(token), int(time.time()))).fetchone()
-    if row is None:
+    if row is None or (row["email"] == LOCAL_ADMIN_EMAIL and not local_admin_available(request)):
         raise HTTPException(401, "Войдите в аккаунт")
     return row
 
@@ -211,6 +223,8 @@ def register(body: RegisterBody, request: Request, response: Response):
     check_origin(request)
     mail_ready()
     email = normalized_email(body.email)
+    if email == LOCAL_ADMIN_EMAIL:
+        raise HTTPException(422, "Этот адрес зарезервирован.")
     name = normalized_name(body.name)
     limit_request(request, "signup", 10, 3600, email)
     with connect() as db:
@@ -235,7 +249,9 @@ def register(body: RegisterBody, request: Request, response: Response):
 @router.post("/auth/login")
 def login(body: LoginBody, request: Request, response: Response):
     check_origin(request)
-    email = normalized_email(body.email)
+    email = LOCAL_ADMIN_EMAIL if body.email.strip().casefold() == "admin" else normalized_email(body.email)
+    if email == LOCAL_ADMIN_EMAIL and not local_admin_available(request):
+        raise HTTPException(401, "Неверная почта или пароль")
     limit_request(request, "login", 30, 600, email)
     with connect() as db:
         user = db.execute("SELECT id, password_hash FROM users WHERE email = ?", (email,)).fetchone()
@@ -298,7 +314,7 @@ def forgot_password(body: EmailBody, request: Request):
     limit_request(request, "forgot", 10, 3600, email)
     with connect() as db:
         user = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
-        token = issue_email_token(db, user["id"], "reset") if user else None
+        token = issue_email_token(db, user["id"], "reset") if user and email != LOCAL_ADMIN_EMAIL else None
     debug_link = deliver_email(email, "reset", link_for(request, "reset", token)) if token else None
     return {"message": "Если аккаунт существует, письмо для восстановления отправлено", "debug_link": debug_link}
 

@@ -65,4 +65,22 @@ def init_db() -> None:
                 window_start INTEGER NOT NULL,
                 attempts INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS published_schedule (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                revision INTEGER NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS applications (
+                id TEXT PRIMARY KEY,
+                user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                given_name TEXT NOT NULL,
+                family_name TEXT NOT NULL,
+                patronymic TEXT NOT NULL,
+                telegram TEXT NOT NULL,
+                essay_name TEXT NOT NULL,
+                essay BLOB NOT NULL,
+                submitted_at TEXT NOT NULL,
+                reviewed INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS applications_recency_idx ON applications(submitted_at DESC, id DESC);
         """)

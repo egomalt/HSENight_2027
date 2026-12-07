@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PosterTopbar } from '../../components/PosterTopbar';
+import { api, ApiError, uploadApplication, type AccountState, type Application } from '../../account/api';
 import { paintEssayHaze } from './essayHaze';
 import './application.css';
 
@@ -40,6 +41,10 @@ export function ApplicationPage() {
   const [draft] = useState(readDraft);
   const [saved, setSaved] = useState(Boolean(draft));
   const [fileName, setFileName] = useState('');
+  const [submitted, setSubmitted] = useState<Application | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState('');
+  const [accountLink, setAccountLink] = useState<string | null>(null);
   const banner = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -66,6 +71,66 @@ export function ApplicationPage() {
   useEffect(() => {
     if (haze.current) paintEssayHaze(haze.current);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void api<{ application: Application | null }>('/application')
+      .then(({ application }) => {
+        if (active && application) showSubmitted(application);
+      })
+      .catch((failure) => {
+        if (active && !(failure instanceof ApiError && failure.status === 401)) {
+          setStatus('Не удалось проверить сохранённую заявку.');
+        }
+      });
+    return () => { active = false; };
+  }, []);
+
+  function showSubmitted(application: Application) {
+    const values = [application.given_name, application.family_name, application.patronymic, application.telegram];
+    fields.forEach(({ id }, index) => {
+      const input = form.current?.elements.namedItem(id);
+      if (input instanceof HTMLInputElement) input.value = values[index];
+    });
+    clearDraft();
+    setSaved(true);
+    setSubmitted(application);
+    setAccountLink(null);
+    setStatus('Заявка отправлена.');
+  }
+
+  async function sendApplication() {
+    const file = essayFile.current?.files?.[0];
+    if (!saved || submitting || submitted || !file || !form.current) return;
+    const values = new FormData(form.current);
+    setSubmitting(true);
+    setStatus('Отправляем заявку…');
+    setAccountLink(null);
+    try {
+      const account = await api<AccountState>('/auth/me');
+      if (!account.user.email_verified) {
+        setStatus('Подтверди почту в профиле перед отправкой.');
+        setAccountLink('/account/profile');
+        return;
+      }
+      const { application } = await uploadApplication(file, {
+        givenName: String(values.get('given-name')).trim(),
+        familyName: String(values.get('family-name')).trim(),
+        patronymic: String(values.get('patronymic')).trim(),
+        telegram: String(values.get('telegram')).trim(),
+      }, account.csrf_token);
+      showSubmitted(application);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        setStatus('Войди или создай аккаунт, чтобы отправить заявку. Черновик останется в этой вкладке.');
+        setAccountLink('/account/profile');
+      } else {
+        setStatus(failure instanceof Error ? failure.message : 'Не удалось отправить заявку.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   function saveDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,6 +173,8 @@ export function ApplicationPage() {
     clearDraft();
     if (essayFile.current) essayFile.current.value = '';
     setFileName('');
+    setStatus('');
+    setAccountLink(null);
     setSaved(false);
     inputs?.[0]?.focus();
   }
@@ -132,6 +199,7 @@ export function ApplicationPage() {
                       name={id}
                       type="text"
                       required
+                      readOnly={submitting || Boolean(submitted)}
                       maxLength={id === 'telegram' ? 33 : 100}
                       defaultValue={draft?.[index]}
                       placeholder={id === 'telegram' ? '@username' : undefined}
@@ -143,7 +211,7 @@ export function ApplicationPage() {
               </div>
               <div className="application-actions">
                 <button type="submit" className="application-action" disabled={saved}>Сохранить данные</button>
-                <button type="button" className="application-reset" onClick={resetApplication}>Сбросить заявку</button>
+                <button type="button" className="application-reset" disabled={submitting} hidden={Boolean(submitted)} onClick={resetApplication}>Сбросить заявку</button>
                 <span id="save-status" role="status">{saved ? 'Данные сохранены' : ''}</span>
               </div>
             </form>
@@ -157,10 +225,24 @@ export function ApplicationPage() {
                   ref={essayFile}
                   id="essay-file"
                   type="file"
-                  disabled={!saved}
-                  onChange={(event) => setFileName(event.currentTarget.files?.[0]?.name ?? '')}
+                  accept=".pdf,.docx,.txt"
+                  disabled={!saved || submitting || Boolean(submitted)}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    if (file && (!/\.(pdf|docx|txt)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024)) {
+                      event.currentTarget.value = '';
+                      setFileName('');
+                      setStatus('Выбери PDF, DOCX или TXT размером до 10 МБ.');
+                    } else {
+                      setFileName(file?.name ?? '');
+                      setStatus('');
+                    }
+                  }}
                 />
-                <p id="essay-file-status" role="status">{fileName ? `Выбран файл: ${fileName}` : ''}</p>
+                <p id="essay-file-status" role="status">{submitted?.essay_name ?? (fileName ? `Выбран файл: ${fileName}` : '')}</p>
+                <button className="application-action" type="button" hidden={!saved || Boolean(submitted)} disabled={!fileName || submitting} onClick={sendApplication}>Отправить заявку</button>
+                {status && <p role="status">{status}</p>}
+                {accountLink && <a href={accountLink}>Открыть профиль</a>}
               </div>
             </div>
             <canvas ref={haze} className="essay-haze" aria-hidden="true" />
