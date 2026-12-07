@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { SiteFooter } from '../../components/SiteChrome';
 import { api, type AccountState, type ActionResult } from '../../account/api';
 import '../../account.css';
+import './admin-login.css';
 
 function AuthLayout({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
   return (
@@ -72,15 +73,37 @@ export function LoginPage() {
     } catch (reason) { setError((reason as Error).message); setBusy(false); }
   }
 
-  return <AuthLayout title="Вход в кабинет">
+  const form = (
     <form className="account-form" onSubmit={submit}>
-      <label>{adminLogin ? 'Почта или логин' : 'Почта'}<input name="email" type={adminLogin ? 'text' : 'email'} autoComplete="username" required placeholder="name@example.com" /></label>
-      <label>Пароль<input name="password" type="password" autoComplete="current-password" required placeholder="Твой пароль" /></label>
+      <label>{adminLogin ? 'Почта или логин' : 'Почта'}
+        <input name="email" type={adminLogin ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder={adminLogin ? 'Введи почту или логин' : 'name@example.com'} />
+      </label>
+      <label>Пароль<input name="password" type="password" autoComplete="current-password" required placeholder={adminLogin ? 'Введи пароль' : 'Твой пароль'} /></label>
       {error && <Message text={error} error />}
-      <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Входим…' : 'Войти ↗'}</button>
-      <p className="account-footnote"><a href="/forgot-password">Забыл пароль?</a></p>
+      <button className="account-submit" type="submit" disabled={busy}>
+        {busy ? 'Входим…' : 'Войти'} <span aria-hidden="true">↗</span>
+      </button>
+      {!adminLogin && <p className="account-footnote"><a href="/forgot-password">Забыл пароль?</a></p>}
     </form>
-  </AuthLayout>;
+  );
+
+  if (!adminLogin) return <AuthLayout title="Вход в кабинет">{form}</AuthLayout>;
+
+  return (
+    <div className="admin-login">
+      <header className="admin-login-bar">
+        <a className="admin-login-brand" href="/">THERE YOU ARE</a>
+        <a className="admin-login-back" href="/">На сайт <span aria-hidden="true">↗</span></a>
+      </header>
+      <main className="admin-login-panel" aria-labelledby="admin-login-title">
+        <div className="admin-login-intro">
+          <h1 id="admin-login-title">Вход в <span>админку</span></h1>
+          <p>Для организаторов Ночи Солянки</p>
+        </div>
+        <div className="admin-login-fields">{form}</div>
+      </main>
+    </div>
+  );
 }
 
 export function AccountPage() {

@@ -23,6 +23,7 @@ const accountPages: Partial<Record<string, ComponentType>> = {
 const route = window.location.pathname.replace(/\/$/, '') || '/';
 const AccountScreen = accountPages[route];
 const isApplication = route === '/account';
+const isAdminLogin = route === '/login' && new URLSearchParams(window.location.search).get('next') === 'admin';
 const titles: Record<string, string> = {
   '/': 'THERE YOU ARE • 20–21 февраля 2027',
   '/schedule': 'Расписание — Ночь Солянки',
@@ -37,22 +38,23 @@ const titles: Record<string, string> = {
   '/reset-password': 'Новый пароль — Ночь Солянки',
 };
 
-document.title = titles[route] ?? titles['/'];
+document.title = isAdminLogin ? 'Вход в админку • THERE YOU ARE' : (titles[route] ?? titles['/']);
 document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
-document.body.classList.toggle('account-theme', Boolean(AccountScreen));
+document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
 const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about'].includes(route);
 document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('application-theme', isApplication);
 if (isHome) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', siteYellow);
-} else if (isApplication) {
+} else if (isApplication || isAdminLogin) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }
 
 function App() {
   if (isHome) return <Home />;
   if (isApplication) return <ApplicationPage />;
+  if (isAdminLogin) return <LoginPage />;
 
   return (
     <>

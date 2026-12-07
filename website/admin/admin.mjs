@@ -26,6 +26,7 @@ let roomSettings = {};
 let moving;
 let dropTarget;
 let busy = false;
+let loggedOut = false;
 
 const dayLabel = day => Number(day.slice(8, 10)) + '.' + day.slice(5, 7);
 
@@ -673,7 +674,45 @@ editor.addEventListener('submit', async event => {
 });
 
 addEventListener('beforeunload', event => {
-  if (saved !== undefined && saved !== snapshot()) event.preventDefault();
+  if (!loggedOut && saved !== undefined && saved !== snapshot()) event.preventDefault();
+});
+
+const logout = $('#admin-logout');
+const accountStatus = $('#admin-account-status');
+
+async function loadAccount() {
+  try {
+    const { user } = await api('/api/auth/me');
+    $('#admin-account-name').textContent = user.name || user.email;
+    $('#admin-account-email').textContent = user.name ? user.email : '';
+    $('#admin-account').hidden = false;
+    logout.hidden = false;
+    accountStatus.textContent = '';
+  } catch (failure) {
+    accountStatus.textContent = failure.message;
+  }
+}
+
+logout.addEventListener('click', async () => {
+  if (busy) {
+    accountStatus.textContent = 'Дождись завершения публикации.';
+    return;
+  }
+  if (saved !== undefined && saved !== snapshot()
+      && !confirm('Есть неопубликованные правки. Выйти и сбросить их?')) return;
+
+  logout.disabled = true;
+  logout.textContent = 'Выходим…';
+  accountStatus.textContent = '';
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+    loggedOut = true;
+    location.replace('/login?next=admin');
+  } catch (failure) {
+    accountStatus.textContent = failure.message;
+    logout.textContent = 'Выйти';
+    logout.disabled = false;
+  }
 });
 
 async function loadSchedule() {
@@ -795,4 +834,5 @@ function showSection() {
 
 addEventListener('hashchange', showSection);
 showSection();
+loadAccount();
 loadSchedule();

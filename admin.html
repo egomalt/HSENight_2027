@@ -10,7 +10,17 @@
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="/">THERE YOU ARE</a>
+    <div class="sidebar-head">
+      <a class="brand" href="/">THERE YOU ARE</a>
+      <div class="sidebar-account">
+        <div class="sidebar-identity" id="admin-account" hidden>
+          <strong id="admin-account-name"></strong>
+          <span id="admin-account-email"></span>
+        </div>
+        <button type="button" class="sidebar-logout" id="admin-logout" hidden>Выйти</button>
+        <p class="sidebar-account-status" id="admin-account-status" role="status">Загружаем аккаунт…</p>
+      </div>
+    </div>
     <nav aria-label="Разделы админки">
       <a href="#schedule" aria-current="true">Расписание</a>
       <a href="#rooms">Кабинеты</a>
