@@ -102,6 +102,19 @@ input:not([type="checkbox"]), select {
 }
 
 #events, #application-list { display: grid; gap: .55rem; }
+.event-group { display: grid; gap: .4rem; min-width: 0; }
+.event-group.has-parallel-events {
+  padding: .5rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: .55rem;
+  background: #f7f4ed;
+}
+.event-group-heading {
+  margin: .25rem .25rem .1rem;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
 .event-card, .application-row, .room-card {
   border: 1px solid var(--line);
   border-radius: .55rem;
@@ -132,8 +145,8 @@ input:not([type="checkbox"]), select {
 .event-actions { grid-column: 1 / -1; }
 .event-actions .danger { margin-left: auto; }
 .event-card.dragging { opacity: .44; }
-.event-card.drop-before { box-shadow: 0 -3px 0 #ac7400; }
-.event-card.drop-after { box-shadow: 0 3px 0 #ac7400; }
+.event-card.drop-before, .event-group.drop-before { box-shadow: 0 -3px 0 #ac7400; }
+.event-card.drop-after, .event-group.drop-after { box-shadow: 0 3px 0 #ac7400; }
 
 .room-toolbar { justify-content: flex-start; align-items: flex-end; gap: .75rem 1rem; }
 .slot-endpoint { display: grid; gap: .3rem; min-width: 0; }

@@ -60,8 +60,63 @@ function readEvent(row) {
   return { id: row.dataset.eventId ?? '', ...fields };
 }
 
+function eventRows() {
+  return [...rows.querySelectorAll('.event-card')];
+}
+
+function groupEventRows() {
+  const active = document.activeElement;
+  const existing = new Map([...rows.children]
+    .filter(group => group.dataset.start).map(group => [group.dataset.start, group]));
+  const membersByStart = new Map();
+  for (const row of eventRows()) {
+    const start = readEvent(row).start;
+    const key = start || row;
+    if (!membersByStart.has(key)) membersByStart.set(key, []);
+    membersByStart.get(key).push(row);
+  }
+
+  const groups = new Set();
+  for (const [key, members] of membersByStart) {
+    const start = typeof key === 'string' ? key : '';
+    const previous = start ? existing.get(start) : members[0].closest('.event-group:not([data-start])');
+    const reuse = previous && !groups.has(previous);
+    const group = reuse ? previous : document.createElement('section');
+    if (!reuse) {
+      group.className = 'event-group';
+      if (start) group.dataset.start = start;
+      const heading = document.createElement('h2');
+      heading.className = 'event-group-heading';
+      group.append(heading);
+    }
+
+    const heading = group.firstElementChild;
+    heading.hidden = members.length < 2;
+    heading.textContent = start ? dayLabel(start.slice(0, 10)) + ' · ' + shortTime(start) : '';
+    group.classList.toggle('has-parallel-events', members.length > 1);
+    members.forEach((row, index) => {
+      const position = group.children[index + 1];
+      if (position !== row) group.insertBefore(row, position ?? null);
+    });
+    const position = rows.children[groups.size];
+    if (position !== group) rows.insertBefore(group, position ?? null);
+    groups.add(group);
+  }
+  for (const group of [...rows.children]) {
+    if (!groups.has(group)) group.remove();
+  }
+  if (active !== document.activeElement && rows.contains(active)) {
+    active.focus({ preventScroll: true });
+  }
+}
+
+function adjacentRow(row, offset) {
+  const ordered = eventRows();
+  return ordered[ordered.indexOf(row) + offset];
+}
+
 function snapshot() {
-  return JSON.stringify({ events: [...rows.children].map(readEvent), rooms, roomSettings });
+  return JSON.stringify({ events: eventRows().map(readEvent), rooms, roomSettings });
 }
 
 function remember(state = snapshot()) {
@@ -172,7 +227,7 @@ function renderMapDetail(place, slot, overview, scheduleEvents, settingsOpen = f
       const open = document.createElement('button');
       open.type = 'button';
       open.textContent = (event.title || 'Без названия') + ' · ' + eventRange(event);
-      open.addEventListener('click', () => openScheduleRow(rows.children[scheduleEvents.indexOf(event)]));
+      open.addEventListener('click', () => openScheduleRow(eventRows()[scheduleEvents.indexOf(event)]));
       item.append(open);
       list.append(item);
     }
@@ -197,7 +252,7 @@ function renderMapDetail(place, slot, overview, scheduleEvents, settingsOpen = f
     const book = document.createElement('button');
     book.type = 'button';
     book.className = 'primary';
-    book.disabled = busy || rows.children.length >= 100;
+    book.disabled = busy || eventRows().length >= 100;
     book.textContent = 'Занять слот';
     book.addEventListener('click', () => {
       remember();
@@ -313,7 +368,7 @@ function markConflicts(events, groups) {
       }
     });
   }
-  [...rows.children].forEach((row, index) => {
+  eventRows().forEach((row, index) => {
     row.querySelector('.event-conflict').hidden = !conflicts.has(events[index]);
   });
 }
@@ -374,9 +429,10 @@ function renderRoomList(groups, slot) {
   list.replaceChildren(...cards);
 }
 
-function updateSchedule() {
+function updateSchedule({ regroup = true } = {}) {
+  if (regroup) groupEventRows();
   const ready = revision !== undefined && !busy;
-  const events = [...rows.children].map(readEvent);
+  const events = eventRows().map(readEvent);
   const groups = roomData(events);
   const dirty = saved !== undefined && snapshot() !== saved;
   publish.disabled = !ready || !dirty;
@@ -386,7 +442,7 @@ function updateSchedule() {
   $('#add-room').disabled = !ready || rooms.length >= 100;
   saveState.textContent = busy ? 'Сохраняем…' : dirty ? 'Есть неопубликованные правки' :
     revision > 0 ? 'Опубликовано' : '';
-  [...rows.children].forEach((row, index) => {
+  eventRows().forEach((row, index) => {
     const location = events[index].location;
     const access = locationAccess(location, roomSettings);
     row.querySelector('.event-room').textContent = location + (access === 'open' ? '' : ' · ' + accessLabels[access]);
@@ -412,10 +468,14 @@ function editRow(row, open) {
 }
 
 function moveRow(row, target, after) {
-  if (!target || target === row || target === (after ? row.previousElementSibling : row.nextElementSibling)) return;
+  if (!target || target === row) return;
+  const group = row.closest('.event-group');
+  const targetGroup = target.closest('.event-group');
+  const [item, anchor] = group === targetGroup ? [row, target] : [group, targetGroup];
+  if (anchor === (after ? item.previousElementSibling : item.nextElementSibling)) return;
   remember();
-  if (after) target.after(row);
-  else target.before(row);
+  if (after) anchor.after(item);
+  else anchor.before(item);
   updateSchedule();
 }
 
@@ -444,6 +504,7 @@ function addRow(event = {}, after = null) {
   }
   for (const field of row.querySelectorAll('input, select')) {
     let beforeEdit;
+    const editsStart = field.name === 'start' || field.dataset.dayFor === 'start';
     field.addEventListener('focus', () => { beforeEdit = snapshot(); });
     field.addEventListener('input', () => {
       if (beforeEdit) {
@@ -451,8 +512,9 @@ function addRow(event = {}, after = null) {
         beforeEdit = undefined;
       }
       updateRow(row);
-      updateSchedule();
+      updateSchedule({ regroup: !editsStart });
     });
+    if (editsStart) field.addEventListener('change', () => updateSchedule());
   }
   row.querySelector('.edit-event').addEventListener('click', () => editRow(row, row.querySelector('.event-editor').hidden));
   row.querySelector('.remove-event').addEventListener('click', () => {
@@ -466,14 +528,14 @@ function addRow(event = {}, after = null) {
     updateSchedule();
     editRow(copy, true);
   });
-  row.querySelector('.move-up').addEventListener('click', () => moveRow(row, row.previousElementSibling, false));
-  row.querySelector('.move-down').addEventListener('click', () => moveRow(row, row.nextElementSibling, true));
+  row.querySelector('.move-up').addEventListener('click', () => moveRow(row, adjacentRow(row, -1), false));
+  row.querySelector('.move-down').addEventListener('click', () => moveRow(row, adjacentRow(row, 1), true));
   const grip = row.querySelector('.grip');
   grip.addEventListener('keydown', event => {
     if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
     const down = event.key === 'ArrowDown';
-    moveRow(row, down ? row.nextElementSibling : row.previousElementSibling, down);
+    moveRow(row, adjacentRow(row, down ? 1 : -1), down);
     grip.focus();
   });
   grip.addEventListener('pointerdown', event => {
@@ -511,14 +573,16 @@ function pointAtDropTarget(x, y) {
   dropTarget?.classList.remove('drop-before', 'drop-after');
   dropTarget = undefined;
   if (!target || target === moving) return;
-  dropTarget = target;
-  const box = target.getBoundingClientRect();
-  target.classList.add(y > box.top + box.height / 2 ? 'drop-after' : 'drop-before');
+  const group = target.closest('.event-group');
+  dropTarget = group === moving.closest('.event-group') ? target : group;
+  const box = dropTarget.getBoundingClientRect();
+  dropTarget.classList.add(y > box.top + box.height / 2 ? 'drop-after' : 'drop-before');
 }
 
 function loadRows(events) {
   rows.replaceChildren();
   events.forEach(event => addRow(event));
+  groupEventRows();
 }
 
 $('#add-event').addEventListener('click', () => {
@@ -530,7 +594,7 @@ $('#add-event').addEventListener('click', () => {
 $('#sort-events').addEventListener('click', () => {
   const previous = snapshot();
   const sorted = [...rows.children].sort((a, b) =>
-    (readEvent(a).start || 'z').localeCompare(readEvent(b).start || 'z'));
+    (a.dataset.start || 'z').localeCompare(b.dataset.start || 'z'));
   rows.append(...sorted);
   if (previous !== snapshot()) remember(previous);
   updateSchedule();
@@ -550,7 +614,7 @@ function addRoom() {
   const name = roomName.value.trim();
   if ($('#add-room').disabled || !name) return;
   if (matchingMapRooms(name).length ||
-      roomData([...rows.children].map(readEvent)).some(room => roomKey(room.name) === roomKey(name))) {
+      roomData(eventRows().map(readEvent)).some(room => roomKey(room.name) === roomKey(name))) {
     $('#room-feedback').textContent = 'Такой кабинет уже есть.';
     return;
   }
@@ -576,7 +640,7 @@ editor.addEventListener('submit', async event => {
   if (invalid !== -1) {
     location.hash = 'schedule';
     showSection();
-    const row = rows.children[invalid];
+    const row = eventRows()[invalid];
     editRow(row, true);
     row.scrollIntoView({ block: 'center' });
     scheduleStatus.textContent = 'Проверь название и время события №' + (invalid + 1) + '.';
