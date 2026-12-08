@@ -1,0 +1,68 @@
+html.poster-home {
+  --poster-nav-height: 3rem;
+  color-scheme: light;
+  scroll-behavior: auto;
+}
+
+.poster-home body {
+  min-height: 100dvh;
+  background: var(--site-yellow);
+  color: #120f06;
+  font-family: Arial, sans-serif;
+}
+
+.home-poster {
+  position: relative;
+  height: calc(100dvh - var(--poster-nav-height));
+  overflow: hidden;
+  background: var(--site-yellow);
+  color: #100d06;
+}
+
+.home-poster canvas {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.home-poster.is-ready canvas {
+  visibility: visible;
+}
+
+.poster-copy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: column;
+}
+
+.poster-copy h1 {
+  margin: 0;
+  font: 800 min(18vw, 68vh)/0.75 Poster, Arial, sans-serif;
+  letter-spacing: -0.059em;
+  transform: scaleX(0.4);
+  white-space: nowrap;
+}
+
+.home-poster.is-ready h1 {
+  opacity: 0;
+}
+
+.poster-copy p {
+  position: absolute;
+  top: 62%;
+  margin: 0;
+  transform: translateY(-50%);
+  font: 700 min(1.42vw, 2.05vh)/1 Arial, sans-serif;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.poster-scroll-space {
+  height: 74dvh;
+}

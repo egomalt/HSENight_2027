@@ -1,30 +1,68 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SiteHeader } from './components/SiteChrome';
 import { Home } from './pages/Home';
 import { Schedule } from './pages/Schedule';
 import { About } from './pages/About';
+import { siteYellow } from './theme';
+import { ApplicationPage } from './pages/account/ApplicationPage';
+import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
 import '../shared/global.css';
 import './site.css';
 
 const Game = lazy(() => import('../mini-game/Game').then(({ Game }) => ({ default: Game })));
+const accountPages: Partial<Record<string, ComponentType>> = {
+  '/account/profile': AccountPage,
+  '/register': RegisterPage,
+  '/login': LoginPage,
+  '/verify': VerifyPage,
+  '/forgot-password': ForgotPasswordPage,
+  '/reset-password': ResetPasswordPage,
+};
 
 const route = window.location.pathname.replace(/\/$/, '') || '/';
+const AccountScreen = accountPages[route];
+const isApplication = route === '/account';
+const isAdminLogin = route === '/login' && new URLSearchParams(window.location.search).get('next') === 'admin';
 const titles: Record<string, string> = {
-  '/': 'Ночь Солянки — 20–21 февраля 2027',
+  '/': 'THERE YOU ARE • 20–21 февраля 2027',
   '/schedule': 'Расписание — Ночь Солянки',
   '/game': 'Мини-игра — Ночь Солянки',
   '/about': 'О событии — Ночь Солянки',
+  '/register': 'Регистрация — Ночь Солянки',
+  '/login': 'Вход — Ночь Солянки',
+  '/account': 'Заявка • THERE YOU ARE',
+  '/account/profile': 'Мой аккаунт — Ночь Солянки',
+  '/verify': 'Подтверждение почты — Ночь Солянки',
+  '/forgot-password': 'Восстановление пароля — Ночь Солянки',
+  '/reset-password': 'Новый пароль — Ночь Солянки',
 };
 
-document.title = titles[route] ?? titles['/'];
+document.title = isAdminLogin ? 'Вход в админку • THERE YOU ARE' : (titles[route] ?? titles['/']);
+document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
+document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
+const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about'].includes(route);
+document.documentElement.classList.toggle('poster-home', isHome);
+document.documentElement.classList.toggle('application-theme', isApplication);
+if (isHome) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', siteYellow);
+} else if (isApplication || isAdminLogin) {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
+}
 
 function App() {
+  if (isHome) return <Home />;
+  if (isApplication) return <ApplicationPage />;
+  if (isAdminLogin) return <LoginPage />;
+
   return (
     <>
-      <SiteHeader route={route} />
-      {route === '/game' ? <Suspense fallback={<main className="game-loading" role="status">Загрузка игры…</main>}><Game /></Suspense> : route === '/schedule' ? <Schedule /> : route === '/about' ? <About /> : <Home />}
+      <SiteHeader route={route} plain={Boolean(AccountScreen)} />
+      {AccountScreen ? <AccountScreen />
+        : route === '/game' ? <Suspense fallback={<main className="game-loading" role="status">Загрузка игры…</main>}><Game /></Suspense>
+        : route === '/schedule' ? <Schedule />
+        : <About />}
     </>
   );
 }

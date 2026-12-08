@@ -1,3 +1,12 @@
+:root { --amber: var(--site-yellow); }
+
+@font-face {
+  font-family: Poster;
+  src: url('./assets/home/display.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
 .site-header { height: 68px; padding: 0 clamp(20px, 3.5vw, 64px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 20; background: var(--bg); }
 .brand { font: 700 28px/1 Pixelify, monospace; text-decoration: none; letter-spacing: -.035em; }
 .brand-dot, .title-period { color: var(--amber); }
@@ -12,38 +21,6 @@
 .content-width { width: min(100% - 7vw, 1320px); margin-inline: auto; }
 h1, h2, h3, p { margin-top: 0; }
 
-/* A full-bleed release cover with an editorial action strip. */
-.home-hero { position: relative; min-height: calc(100dvh - 68px); overflow: hidden; border-bottom: 1px solid var(--line); background: #191626; }
-.hero-copy { position: relative; z-index: 2; min-height: calc(100dvh - 68px); padding: clamp(25px, 3vw, 42px) clamp(24px, 4vw, 64px) 120px; display: flex; flex-direction: column; align-items: flex-start; }
-.hero-copy .eyebrow { margin: 0 0 18px; text-shadow: 2px 2px #100e17; }
-.hero-copy h1 { font-family: Pixelify, monospace; font-size: clamp(78px, 8.1vw, 132px); font-weight: 700; text-transform: uppercase; letter-spacing: -.045em; line-height: .78; margin: 0 0 20px -.05em; text-shadow: 4px 5px #100e17; }
-.hero-date { font-size: clamp(18px, 1.8vw, 26px); font-weight: 800; letter-spacing: -.035em; margin-bottom: 3px; text-shadow: 2px 2px #100e17; }
-.hero-place { color: var(--text); font-size: 14px; font-weight: 700; margin-bottom: 0; text-shadow: 2px 2px #100e17; }
-.hero-actions { position: absolute; left: 0; right: 0; bottom: 0; min-height: 92px; padding: 16px clamp(24px, 4vw, 64px); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 36px; background: #100e17; border-top: 1px solid #5b4c50; }
-.button { display: inline-flex; align-items: center; justify-content: space-between; gap: 32px; min-height: 53px; padding: 0 19px; text-decoration: none; font-size: 14px; font-weight: 800; }
-.button-primary { background: var(--text); color: #141016; min-width: 160px; transition: background .2s, transform .2s; }
-.button-primary:hover { background: var(--amber); transform: translateY(-2px); }
-.button-text { padding-inline: 0; border-bottom: 1px solid var(--muted); }
-.button-text:hover { border-color: var(--amber); color: var(--amber); }
-.hero-label { position: absolute; right: clamp(24px, 4vw, 64px); bottom: 38px; font: 600 15px/1 Pixelify, monospace; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin: 0; }
-.hero-image { position: absolute; inset: 0; overflow: hidden; background: #191626; }
-.hero-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14, 11, 27, .88), rgba(14, 11, 27, .35) 48%, transparent 85%); pointer-events: none; }
-.hero-scene { position: absolute; inset: 0; animation: cover-drift 20s ease-in-out infinite alternate; }
-.hero-picture { display: block; position: absolute; inset: 0; }
-.hero-picture, .hero-picture img { width: 100%; height: 100%; }
-.hero-picture img { object-fit: cover; object-position: center center; image-rendering: pixelated; }
-.hero-image-index { position: absolute; right: clamp(24px, 4vw, 64px); top: 35px; font: 600 15px/1 Pixelify, monospace; letter-spacing: .08em; color: var(--text); text-shadow: 2px 2px #15131d; }
-@keyframes cover-drift { from { transform: scale(1.015) translateX(0); } to { transform: scale(1.055) translateX(-.65%); } }
-.home-intro { display: grid; grid-template-columns: 1fr 2fr; gap: 40px; padding-block: clamp(72px, 9vw, 140px); border-bottom: 1px solid var(--line); }
-.home-intro h2, .teaser h2 { font-size: clamp(38px, 5.2vw, 78px); line-height: .99; font-weight: 800; letter-spacing: -.065em; margin-bottom: 28px; }
-.home-intro p:not(.section-index), .teaser-copy > p:not(.section-index) { max-width: 610px; color: var(--muted); font-size: clamp(16px, 1.4vw, 19px); line-height: 1.6; margin-bottom: 0; }
-.teaser { display: grid; grid-template-columns: 45% 1fr; gap: clamp(40px, 7vw, 110px); padding-block: clamp(76px, 10vw, 150px); align-items: center; }
-.teaser-art { display: block; position: relative; max-width: 520px; aspect-ratio: 1.3; overflow: hidden; background: #261b2b; }
-.teaser-art img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
-.teaser-art img { transition: transform .4s steps(4, end); }
-.teaser-art:hover img { transform: scale(1.09); }
-.teaser-copy .section-index { margin-bottom: 28px; }
-.teaser-copy > p:not(.section-index) { margin-bottom: 30px; }
 .inline-link { display: inline-flex; gap: 26px; align-items: center; padding-bottom: 9px; border-bottom: 1px solid var(--amber); color: var(--text); text-decoration: none; font-size: 15px; font-weight: 700; }
 .inline-link:hover { color: var(--amber); }
 
@@ -84,10 +61,6 @@ h1, h2, h3, p { margin-top: 0; }
 .about-details .about-date { color: var(--amber); font: 700 12px/1.5 'Courier New', monospace; letter-spacing: .05em; margin: 40px 0 30px; }
 
 
-@media (max-width: 1050px) {
-  .hero-copy h1 { font-size: clamp(70px, 8vw, 105px); }
-}
-
 @media (max-width: 700px) {
   .site-header { height: 60px; padding-inline: 20px; }
   .brand { font-size: 23px; }
@@ -99,28 +72,6 @@ h1, h2, h3, p { margin-top: 0; }
   .site-nav a[aria-current]::after { top: 14px; right: auto; left: -20px; width: 3px; height: 25px; }
   .site-footer { flex-direction: column; gap: 7px; padding: 20px; }
   .content-width { width: calc(100% - 40px); }
-
-  .home-hero { min-height: calc(100dvh - 60px); border-bottom: 0; }
-  .hero-image::after { background: linear-gradient(180deg, rgba(14, 11, 27, .7), rgba(14, 11, 27, .12) 48%, rgba(14, 11, 27, .3)); }
-  .hero-image { inset: 0; }
-  .hero-picture img { object-fit: cover; object-position: center center; }
-  .hero-image-index { display: none; }
-  .hero-copy { min-height: calc(100dvh - 60px); padding: 28px 20px 116px; }
-  .hero-copy .eyebrow { font-size: 12px; margin: 0 0 20px; }
-  .hero-copy h1 { font-size: clamp(58px, 18vw, 85px); margin: 0 0 18px -.05em; line-height: .8; text-shadow: 3px 3px #16131d; }
-  .hero-date { font-size: 17px; margin: 0 0 5px; text-shadow: 2px 2px #16131d; }
-  .hero-place { font-size: 12px; margin: 0; text-shadow: 2px 2px #16131d; }
-  .hero-actions { min-height: 106px; padding: 16px 20px; gap: 8px 16px; }
-  .button { font-size: 13px; padding-inline: 15px; min-height: 49px; }
-  .button-primary { min-width: 125px; }
-  .button-text { padding-inline: 0; }
-  .hero-label { display: none; }
-  .home-intro { display: block; padding-block: 70px 80px; }
-  .home-intro .section-index { margin-bottom: 38px; }
-  .home-intro h2, .teaser h2 { font-size: clamp(38px, 10vw, 56px); }
-  .teaser { grid-template-columns: 1fr; gap: 38px; padding-block: 70px 85px; }
-  .teaser-art { width: 100%; max-width: none; aspect-ratio: 1.25; }
-  .teaser-copy .section-index { margin-bottom: 20px; }
 
   .editorial-page { padding-block: 55px 85px; min-height: calc(100dvh - 145px); }
   .editorial-page > h1, .schedule-heading h1 { font-size: clamp(56px, 14vw, 90px); margin: 20px 0 36px -.07em; }

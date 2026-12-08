@@ -1,0 +1,274 @@
+"""End-to-end account flow against FastAPI with a temporary SQLite database."""
+
+import http.cookiejar
+import json
+import os
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class RegistrationFlowTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        self.base = f"http://127.0.0.1:{port}"
+        environment = os.environ.copy()
+        environment.update({"SOLYANKA_ENV": "development", "SOLYANKA_DB_PATH": str(Path(self.temporary.name) / "accounts.sqlite3"), "SOLYANKA_ADMIN_EMAILS": "manager@example.com", "SOLYANKA_LEAD_EMAILS": "lead@example.com"})
+        environment.pop("SOLYANKA_PUBLIC_URL", None)
+        self.server = subprocess.Popen([str(ROOT / ".venv/bin/python"), "-m", "uvicorn", "server:app", "--host", "127.0.0.1", "--port", str(port)], cwd=ROOT, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        for _ in range(60):
+            try:
+                urllib.request.urlopen(self.base + "/api/schedule", timeout=0.2)
+                break
+            except (OSError, urllib.error.URLError):
+                time.sleep(0.1)
+        else:
+            self.fail("FastAPI did not start")
+
+    def tearDown(self):
+        self.server.terminate()
+        try:
+            self.server.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            self.server.kill()
+        self.temporary.cleanup()
+
+    def call(self, path, method="GET", body=None, headers=None, *, opener=None):
+        request = urllib.request.Request(
+            self.base + path,
+            data=body if isinstance(body, bytes) else None if body is None else json.dumps(body).encode(),
+            headers={**({"Origin": self.base, "Content-Type": "application/json"} if method != "GET" else {}), **(headers or {})},
+            method=method,
+        )
+        try:
+            response = (opener or self.opener).open(request, timeout=10)
+            with response:
+                return response.status, json.load(response), response.headers
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, json.load(error), error.headers
+
+    def test_account_and_event_registration(self):
+        self.assertEqual(self.call("/api/auth/me")[0], 401)
+        status, created, headers = self.call("/api/auth/register", "POST", {"name": "Тестовый Участник", "email": "check@example.com", "password": "correct horse battery staple"})
+        self.assertEqual(status, 201)
+        self.assertIn("HttpOnly", headers["Set-Cookie"])
+        self.assertIn("SameSite=lax", headers["Set-Cookie"])
+        token = urllib.parse.parse_qs(urllib.parse.urlsplit(created["debug_link"]).fragment)["token"][0]
+        status, account, _ = self.call("/api/auth/me")
+        self.assertEqual(status, 200)
+        self.assertIsNone(account["registration"])
+        csrf = account["csrf_token"]
+        self.assertEqual(self.call("/api/registration", "POST", headers={"X-CSRF-Token": csrf})[0], 403)
+        self.assertEqual(self.call("/api/auth/verify", "POST", {"token": token}, {"Origin": "http://wrong.example"})[0], 403)
+        self.assertEqual(self.call("/api/auth/verify", "POST", {"token": token})[0], 200)
+        self.assertEqual(self.call("/api/auth/verify", "POST", {"token": token})[0], 400)
+        self.assertIsNone(self.call("/api/auth/me")[1]["registration"])
+        self.assertEqual(self.call("/api/registration", "DELETE")[0], 403)
+        self.assertEqual(self.call("/api/registration", "DELETE", headers={"X-CSRF-Token": csrf})[0], 409)
+        self.assertEqual(self.call("/api/registration", "POST", headers={"X-CSRF-Token": csrf})[0], 403)
+        self.assertEqual(self.call("/api/auth/register", "POST", {"name": "Ещё один", "email": "check@example.com", "password": "correct horse battery staple"})[0], 409)
+        status, recovery, _ = self.call("/api/auth/forgot-password", "POST", {"email": "check@example.com"})
+        self.assertEqual(status, 200)
+        reset_token = urllib.parse.parse_qs(urllib.parse.urlsplit(recovery["debug_link"]).fragment)["token"][0]
+        self.assertEqual(self.call("/api/auth/reset-password", "POST", {"token": reset_token, "password": "a new long password 2027"})[0], 200)
+        self.assertEqual(self.call("/api/auth/me")[0], 401)
+        self.assertEqual(self.call("/api/auth/login", "POST", {"email": "check@example.com", "password": "correct horse battery staple"})[0], 401)
+        self.assertEqual(self.call("/api/auth/login", "POST", {"email": "check@example.com", "password": "a new long password 2027"})[0], 200)
+        csrf = self.call("/api/auth/me")[1]["csrf_token"]
+        self.assertEqual(self.call("/api/auth/logout", "POST", headers={"X-CSRF-Token": csrf})[0], 200)
+        self.assertEqual(self.call("/api/auth/me")[0], 401)
+
+
+    def signup(self, email, name, opener=None):
+        code, response, _ = self.call(
+            "/api/auth/register", "POST", {"name": name, "email": email, "password": "correct horse battery staple"}, opener=opener,
+        )
+        self.assertEqual(code, 201)
+        token = urllib.parse.parse_qs(urllib.parse.urlsplit(response["debug_link"]).fragment)["token"][0]
+        self.assertEqual(self.call("/api/auth/verify", "POST", {"token": token}, opener=opener)[0], 200)
+        return {"X-CSRF-Token": self.call("/api/auth/me", opener=opener)[1]["csrf_token"]}
+
+
+    def test_account_moderation(self):
+        manager = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        password = "correct horse battery staple"
+
+        user_email = "participant@example.com"
+        manager_headers = self.signup("manager@example.com", "Организатор", manager)
+        user_headers = self.signup(user_email, "Тестовый Участник")
+        personal_details = {
+            "givenName": "Имя", "familyName": "Фамилия", "patronymic": "Отчество", "telegram": "@pupil",
+        }
+        details_path = "/api/application/details"
+        upload_headers = {
+            **user_headers,
+            "Content-Type": "application/octet-stream",
+            "X-Application-Details": urllib.parse.quote(json.dumps({"filename": "essay.txt"})),
+        }
+        self.assertEqual(self.call(details_path, "PUT", personal_details, user_headers)[0], 200)
+        draft = self.call("/api/application")[1]
+        self.assertEqual(draft["details"]["telegram"], "@pupil")
+        self.assertIsNone(draft["application"])
+        self.assertEqual(self.call(details_path, "DELETE", headers=user_headers)[0], 200)
+        self.assertIsNone(self.call("/api/application")[1]["details"])
+        self.assertEqual(self.call("/api/application", "POST", b"Essay content", upload_headers)[0], 409)
+        self.assertEqual(self.call(details_path, "PUT", personal_details, user_headers)[0], 200)
+        status, _, _ = self.call("/api/application", "POST", b"Essay content", upload_headers)
+        self.assertEqual(status, 201)
+        base = "/api/admin/accounts"
+        self.assertEqual(self.call(base)[0], 403)
+        accounts = self.call(base, opener=manager)[1]["accounts"]
+        user = next(account for account in accounts if account["email"] == user_email)
+        admin = next(account for account in accounts if account["email"] == "manager@example.com")
+        self.assertTrue(admin["protected"])
+        self.assertEqual(self.call(base + "?q=%40pupil&data=has_application", opener=manager)[1]["accounts"], [user])
+        endpoint = f'{base}/{user["id"]}'
+
+        def moderate(action, **fields):
+            return self.call(endpoint + "/actions", "POST", {"action": action, **fields}, manager_headers, opener=manager)[0]
+
+        review = f'/api/admin/applications/{user["application_id"]}'
+
+        def decide(decision):
+            return self.call(review + "/decision", "PATCH", {"decision": decision}, manager_headers, opener=manager)[0]
+
+        self.assertEqual(moderate("restore_registration"), 409)
+        self.assertEqual(self.call("/api/auth/me")[1]["application_decision"], "pending")
+        self.assertEqual(self.call(review, "PATCH", {"reviewed": True}, manager_headers, opener=manager)[0], 200)
+        self.assertIsNone(self.call("/api/auth/me")[1]["registration"])
+        self.assertEqual(self.call(review + "/decision", "PATCH", {"decision": "approved"}, user_headers)[0], 403)
+        self.assertEqual(decide("approved"), 200)
+        self.assertEqual(self.call("/api/auth/me")[1]["registration"]["status"], "confirmed")
+        self.assertEqual(self.call(base + "?data=has_registration", opener=manager)[1]["accounts"][0]["id"], user["id"])
+        self.assertEqual(moderate("clear_personal_details"), 200)
+        cleared = self.call("/api/application")[1]["application"]
+        self.assertEqual(cleared["given_name"], "")
+        self.assertEqual(cleared["essay_name"], "essay.txt")
+        self.assertTrue(cleared["details_required"])
+        self.assertIsNone(self.call("/api/auth/me")[1]["registration"])
+        self.assertEqual(decide("approved"), 409)
+        with manager.open(self.base + review + "/essay", timeout=10) as response:
+            self.assertEqual(response.read(), b"Essay content")
+        self.assertEqual(self.call(details_path, "PUT", personal_details, user_headers)[0], 200)
+        self.assertEqual(self.call("/api/application")[1]["application"]["decision"], "pending")
+        self.assertEqual(decide("approved"), 200)
+        self.assertEqual(decide("rejected"), 200)
+        self.assertEqual(self.call("/api/application")[1]["application"]["decision"], "rejected")
+        self.assertIsNone(self.call("/api/auth/me")[1]["registration"])
+        self.assertEqual(self.call(base + "?data=has_registration", opener=manager)[1]["accounts"], [])
+        self.assertEqual(decide("pending"), 200)
+        self.assertEqual(self.call("/api/application")[1]["application"]["decision"], "pending")
+        self.assertEqual(decide("approved"), 200)
+
+        self.assertEqual(self.call(endpoint + "/actions", "POST", {"action": "block"}, opener=manager)[0], 403)
+        self.assertEqual(self.call(f'{base}/{admin["id"]}/actions', "POST", {"action": "block"}, manager_headers, opener=manager)[0], 403)
+        self.assertEqual(moderate("block", reason="Тест блокировки"), 200)
+        self.assertEqual(self.call("/api/auth/me")[0], 401)
+        login = {"email": user_email, "password": password}
+        self.assertEqual(self.call("/api/auth/login", "POST", login)[0], 403)
+        blocked = self.call(base + "?status=blocked", opener=manager)[1]["accounts"]
+        self.assertEqual([item["id"] for item in blocked], [user["id"]])
+        self.assertEqual(blocked[0]["application_id"], user["application_id"])
+        self.assertEqual(moderate("unblock"), 200)
+        self.assertEqual(self.call("/api/auth/login", "POST", login)[0], 200)
+        self.assertEqual(moderate("cancel_registration"), 200)
+        self.assertEqual(self.call("/api/auth/me")[1]["registration"]["status"], "cancelled")
+        self.assertEqual(moderate("restore_registration"), 200)
+        self.assertEqual(moderate("revoke_sessions"), 200)
+        self.assertEqual(self.call("/api/auth/me")[0], 401)
+        self.assertEqual(moderate("clear_application"), 200)
+        self.assertEqual(self.call(f'/api/admin/applications/{user["application_id"]}/essay', opener=manager)[0], 404)
+        self.assertEqual(moderate("clear_event_data"), 409)
+        self.assertIsNone(self.call(endpoint, opener=manager)[1]["account"]["registration_status"])
+        self.assertEqual(moderate("delete_account", confirmation="wrong@example.com"), 422)
+        self.assertEqual(moderate("delete_account", confirmation=user_email), 200)
+        self.assertEqual(self.call(endpoint, opener=manager)[0], 404)
+        self.assertEqual(self.call(base, opener=manager)[1]["history"][0]["action"], "delete_account")
+
+    def test_lead_roster_and_admission(self):
+        team = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        chief = self.signup("lead@example.com", "Главорг", team)
+        pupil = self.signup("student@example.com", "Автор")
+        people = "/api/admin/people"
+
+        def lead(path, method="GET", body=None):
+            code, result, _ = self.call(path, method, body, chief, opener=team)
+            return code, result
+
+        def roster(query=""):
+            return lead(people + query)[1]
+
+        def current(query=""):
+            return roster(query)["people"][0]
+
+        def act(person, action):
+            return lead(f'{people}/{person["id"]}/actions', "POST", {"revision": person["revision"], "action": action})[0]
+
+        self.assertEqual(lead("/api/admin/workspace"), (200, {"manage_accounts": False}))
+        self.assertEqual(lead("/api/admin/schedule")[0], 200)
+        self.assertEqual(lead("/api/admin/accounts")[0], 403)
+        self.assertEqual(self.call(people)[0], 403)
+        self.assertEqual(self.call(people, "POST", {}, opener=team)[0], 403)
+        member = {"name": "Ася", "team_role": "volunteer", "contact": "@asya", "assignment": "У входа"}
+        self.assertEqual(lead(people, "POST", {**member, "team_role": ""})[0], 422)
+        self.assertEqual(lead(people, "POST", member)[0], 201)
+        volunteer = current("?role=volunteer")
+        self.assertEqual(act(volunteer, "arrive"), 200)
+        self.assertEqual(act(volunteer, "undo_arrival"), 409)
+        self.assertEqual(roster("?presence=arrived")["arrived"], 1)
+        self.assertEqual(roster("?presence=expected")["people"], [])
+
+        personal = {"givenName": "Анна", "familyName": "Иванова", "patronymic": "Ивановна", "telegram": "@pupil"}
+        self.assertEqual(self.call("/api/application/details", "PUT", personal, pupil)[0], 200)
+        self.assertEqual(self.call("/api/application", "POST", b"My essay", {**pupil, "Content-Type": "application/octet-stream",
+                         "X-Application-Details": urllib.parse.quote(json.dumps({"filename": "test.txt"}))})[0], 201)
+        review = "/api/admin/applications/" + lead("/api/admin/applications?decision=pending")[1]["applications"][0]["id"]
+        self.assertEqual(lead(review)[1]["email"], "student@example.com")
+        self.assertEqual(roster("?role=participant")["people"], [])
+        self.assertEqual(lead(review + "/decision", "PATCH", {"decision": "approved", "previous": "pending"})[0], 200)
+        self.assertEqual(lead(review + "/decision", "PATCH", {"decision": "rejected", "previous": "pending"})[0], 409)
+        self.assertEqual(roster()["total"], 2)
+
+        volunteer = current("?role=volunteer")
+        edit = {**member, "account_email": "student@example.com", "revision": volunteer["revision"]}
+        self.assertEqual(lead(f'{people}/{volunteer["id"]}', "PUT", edit)[0], 200)
+        person = current("?role=participant")
+        self.assertEqual(roster()["total"], 1)
+        self.assertEqual(person["team_role"], "volunteer")
+        self.assertEqual(roster()["arrived"], 1)
+        self.assertEqual(act(person, "cancel"), 200)
+        self.assertEqual(roster()["total"], 1)
+        self.assertEqual(roster("?role=participant")["people"], [])
+        self.assertEqual(act(current("?presence=cancelled"), "restore"), 200)
+        self.assertEqual(act(current(), "remove_team"), 200)
+        self.assertEqual(current()["name"], "Иванова Анна Ивановна")
+        self.assertEqual(act(current(), "cancel"), 200)
+        self.assertEqual(roster()["total"], 0)
+        self.assertEqual(act(current("?presence=cancelled"), "arrive"), 409)
+        self.assertEqual(act(current("?presence=cancelled"), "restore"), 200)
+        self.assertEqual(roster()["arrived"], 0)
+        self.assertEqual(self.call("/api/application/details", "DELETE", headers=pupil)[0], 200)
+        self.assertEqual(roster()["people"], [])
+        self.assertEqual(len(lead("/api/admin/applications?decision=incomplete")[1]["applications"]), 1)
+        self.assertEqual(lead(review + "/decision", "PATCH", {"decision": "approved"})[0], 409)
+        self.assertEqual(lead(people, "POST", member)[0], 201)
+        self.assertEqual(act(current(), "remove_team"), 200)
+        self.assertEqual(roster()["total"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

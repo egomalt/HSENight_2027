@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#191814">
+  <meta name="robots" content="noindex">
+  <title>Управление Ночью • THERE YOU ARE</title>
+  <link rel="stylesheet" href="/website/admin/admin.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <a class="brand" href="/">THERE YOU ARE</a>
+      <div class="sidebar-account">
+        <div class="sidebar-identity" id="admin-account" hidden>
+          <strong id="admin-account-name"></strong>
+          <span id="admin-account-email"></span>
+          <span id="admin-account-role"></span>
+        </div>
+        <button type="button" class="sidebar-logout" id="admin-logout" hidden>Выйти</button>
+        <p class="sidebar-account-status" id="admin-account-status" role="status">Загружаем аккаунт…</p>
+      </div>
+    </div>
+    <nav aria-label="Управление Ночью" hidden>
+      <span class="nav-group">Люди</span>
+      <a href="#applications">Заявки на участие</a>
+      <a href="#people">Люди на Ночи</a>
+      <span class="nav-group">Программа</span>
+      <a href="#schedule">Расписание</a>
+      <a href="#rooms">Кабинеты</a>
+      <span class="nav-group" data-admin-only hidden>Администрирование</span>
+      <a href="#accounts" data-admin-only hidden>Аккаунты сайта</a>
+    </nav>
+    <a class="site-link" href="/">На сайт <span aria-hidden="true">↗</span></a>
+  </aside>
+
+  <main hidden>
+    <form id="schedule-editor">
+      <header class="workspace-header">
+        <h1 id="workspace-title">Заявки на участие</h1>
+        <div class="publish" id="publish-controls">
+          <span id="save-state"></span>
+          <button type="button" id="undo" disabled>Отменить правку</button>
+          <button type="submit" class="primary" id="publish" disabled>Опубликовать</button>
+        </div>
+      </header>
+      <p class="feedback" id="schedule-status" role="status"></p>
+      <section id="schedule" aria-labelledby="workspace-title">
+        <div class="toolbar">
+          <p>20–21 февраля · МСК. Перетащи за ручку, чтобы поменять порядок событий внутри блока или перенести блок целиком.</p>
+          <div class="actions">
+            <button type="button" id="sort-events" disabled>По времени</button>
+            <button type="button" class="secondary" id="add-event" disabled>+ Событие</button>
+          </div>
+        </div>
+        <div id="events"></div>
+        <datalist id="room-options"></datalist>
+      </section>
+
+      <section id="rooms" aria-labelledby="workspace-title" hidden>
+        <div class="toolbar room-toolbar">
+          <div class="slot-endpoint">
+            <label for="slot-start">С</label>
+            <div class="slot-controls">
+              <input id="slot-start" type="time">
+              <select aria-label="День начала интервала" data-day-for="slot-start"><option value="">Авто</option></select>
+            </div>
+          </div>
+          <div class="slot-endpoint">
+            <label for="slot-end">До</label>
+            <div class="slot-controls">
+              <input id="slot-end" type="time">
+              <select aria-label="День конца интервала" data-day-for="slot-end"><option value="">Авто</option></select>
+            </div>
+          </div>
+          <span class="time-zone">МСК</span>
+        </div>
+        <div class="floor-controls">
+          <div class="floor-tabs" aria-label="Этаж" role="group">
+            <button type="button" data-floor="1" aria-pressed="true">1 этаж</button>
+            <button type="button" data-floor="3" aria-pressed="false">3 этаж</button>
+            <button type="button" data-floor="4" aria-pressed="false">4 этаж</button>
+            <button type="button" data-floor="5" aria-pressed="false">5 этаж</button>
+          </div>
+          <div class="map-legend" aria-label="Обозначения">
+            <div class="legend-group" aria-label="Занятость">
+              <span class="free">Свободен</span><span class="occupied">Занят</span>
+              <span class="conflict">Накладка</span><span class="unknown">Время не указано</span>
+            </div>
+            <div class="legend-group" aria-label="Доступ на всю ночь">
+              <span class="access-mark staff">Только персонал</span><span class="access-mark blocked">Закрыт</span>
+            </div>
+          </div>
+        </div>
+        <p class="room-summary" id="room-summary" role="status"></p>
+        <div class="floor-workspace">
+          <div class="floor-scroll" tabindex="0" role="region" aria-label="План этажа">
+            <div class="floor-plan" id="floor-plan"></div>
+          </div>
+          <aside class="map-detail" id="map-detail" aria-label="Выбранное помещение">
+            <p>Выбери помещение на плане.</p>
+          </aside>
+        </div>
+        <details class="room-directory">
+          <summary>Все кабинеты списком</summary>
+          <div class="room-add">
+            <label>Другая площадка <input id="room-name" maxlength="120" placeholder="Название или номер"></label>
+            <button type="button" class="secondary" id="add-room" disabled>Добавить</button>
+          </div>
+          <p id="room-feedback" role="status"></p>
+          <div id="room-list"></div>
+        </details>
+      </section>
+    </form>
+
+    <section id="applications" aria-labelledby="workspace-title" hidden>
+      <p class="section-intro">Открой заявку, прочитай эссе и прими решение. После одобрения человек появится в списке на Ночь.</p>
+      <div class="toolbar accounts-toolbar">
+        <label>Найти заявку <input id="app-search" type="search" maxlength="100" placeholder="Имя, почта или Telegram"></label>
+        <label>Статус заявки <select id="app-decision">
+          <option value="pending">Ждут решения</option>
+          <option value="incomplete">Ждём данные от автора</option>
+          <option value="approved">Одобрены</option>
+          <option value="rejected">Отклонены</option>
+          <option value="all">Все заявки</option>
+        </select></label>
+        <label class="checkbox"><input id="unreviewed" type="checkbox"> Ещё не открывали</label>
+      </div>
+      <p id="applications-status" role="status"></p>
+      <div id="application-list"></div>
+      <div id="pagination" class="actions" hidden>
+        <button type="button" id="previous-page">Назад</button>
+        <button type="button" id="next-page">Дальше</button>
+      </div>
+    </section>
+    <section id="people" aria-labelledby="workspace-title" hidden>
+      <div class="roster-head">
+        <p class="section-intro">Одобренные участники и все, кто работает на площадке. На входе отметь, кто уже пришёл.</p>
+        <button type="button" class="primary" id="people-add">Добавить человека</button>
+      </div>
+      <p id="people-counts" class="roster-counts"></p>
+      <div class="toolbar accounts-toolbar">
+        <label>Найти человека <input id="people-search" type="search" maxlength="100" placeholder="Имя, контакт или задача"></label>
+        <label>Роль на Ночи <select id="people-role"><option value="">Все роли</option><option value="participant">Участник</option></select></label>
+        <label>Показать <select id="people-presence">
+          <option value="active">Все в списке</option><option value="expected">Ещё не пришли</option>
+          <option value="arrived">Уже пришли</option><option value="cancelled">Отменили участие</option>
+        </select></label>
+      </div>
+      <p id="people-status" class="feedback" role="status"></p>
+      <div id="people-list" class="accounts-list"></div>
+      <div class="actions accounts-pagination" id="people-pagination" hidden>
+        <button type="button" id="people-prev">Назад</button><button type="button" id="people-next">Дальше</button>
+      </div>
+    </section>
+    <section id="accounts" aria-labelledby="workspace-title" hidden>
+      <p class="section-intro">Управляй доступом к сайту и сохранёнными данными пользователя.</p>
+      <div class="toolbar accounts-toolbar">
+        <label>Поиск <input id="accounts-search" type="search" maxlength="100" placeholder="Имя, почта или Telegram"></label>
+        <label>Вход в аккаунт
+          <select id="accounts-access">
+            <option value="all">Все аккаунты</option>
+            <option value="active">Вход не заблокирован</option>
+            <option value="blocked">Заблокированы</option>
+            <option value="unverified">Почта не подтверждена</option>
+          </select>
+        </label>
+        <label>Участие и заявки
+          <select id="accounts-data">
+            <option value="all">Все аккаунты</option>
+            <option value="has_application">Отправили заявку с эссе</option>
+            <option value="has_registration">В списке участников</option>
+          </select>
+        </label>
+      </div>
+      <p class="feedback" id="accounts-status" role="status"></p>
+      <div id="accounts-list" class="accounts-list"></div>
+      <div class="actions accounts-pagination" id="accounts-pagination" hidden>
+        <button type="button" id="accounts-previous">Назад</button>
+        <button type="button" id="accounts-next">Дальше</button>
+      </div>
+      <details class="accounts-log">
+        <summary>Последние действия администраторов</summary>
+        <ul id="accounts-history"></ul>
+      </details>
+    </section>
+  </main>
+
+  <dialog class="account-dialog" id="review-dialog" aria-labelledby="review-title">
+    <div class="account-dialog-heading"><h2 id="review-title">Заявка на участие</h2><button type="button" id="review-close">Закрыть</button></div>
+    <div id="review-content"></div><p class="feedback" id="review-feedback" role="status"></p>
+  </dialog>
+  <dialog class="account-dialog" id="person-dialog" aria-labelledby="person-title">
+    <div class="account-dialog-heading"><h2 id="person-title">Карточка человека</h2><button type="button" id="person-close">Закрыть</button></div>
+    <form id="person-form" class="person-form">
+      <label>Имя и фамилия <input name="name" required maxlength="300" autocomplete="off"></label>
+      <label>Контакт для связи <input name="contact" maxlength="254" placeholder="Telegram, телефон или почта"></label>
+      <label id="person-account-label">Привязать к аккаунту по почте <input name="account_email" type="email" maxlength="254" placeholder="Если есть аккаунт на сайте"></label>
+      <p id="person-admission" class="feedback"></p>
+      <label>Роль в команде или приглашение <select name="team_role"></select></label>
+      <label>Задача или место дежурства <input name="assignment" maxlength="300" placeholder="Например, встречает гостей у входа"></label>
+      <div class="actions"><button type="submit" class="primary">Сохранить</button></div>
+    </form>
+    <div id="person-actions" class="actions"></div>
+    <p id="person-status" class="feedback" role="status"></p>
+  </dialog>
+
+  <dialog class="account-dialog" id="account-details" aria-labelledby="account-details-title">
+    <div class="account-dialog-heading">
+      <h2 id="account-details-title">Аккаунт</h2>
+      <button type="button" id="account-details-close">Закрыть</button>
+    </div>
+    <div id="account-details-content"></div>
+    <p id="account-details-status" class="feedback" role="status"></p>
+  </dialog>
+
+  <dialog class="account-dialog" id="account-action-dialog" aria-labelledby="account-action-title">
+    <form id="account-action-form">
+      <h2 id="account-action-title"></h2>
+      <p id="account-action-description"></p>
+      <label id="account-action-reason-label" hidden>Причина блокировки (для администраторов)
+        <input id="account-action-reason" maxlength="240">
+      </label>
+      <label id="account-action-confirmation-label" hidden>Почта аккаунта для подтверждения
+        <input id="account-action-confirmation" maxlength="254" type="email" autocomplete="off">
+      </label>
+      <p id="account-action-status" class="feedback" role="status"></p>
+      <div class="actions">
+        <button type="button" id="account-action-cancel">Отмена</button>
+        <button type="submit" class="secondary" id="account-action-submit">Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="event-row">
+    <article class="event-card">
+      <div class="event-line">
+        <button type="button" class="grip" aria-label="Переместить событие" title="Перетащи или используй Alt + ↑ / ↓">⠿</button>
+        <span class="event-time"></span>
+        <div class="event-name"><strong></strong><span class="event-room"></span></div>
+        <span class="badge event-conflict" hidden>Накладка</span>
+        <button type="button" class="edit-event" aria-expanded="false">Изменить</button>
+      </div>
+      <div class="event-editor" hidden>
+        <label>Событие<input name="title" maxlength="120"></label>
+        <label>Кабинет / площадка<input name="location" list="room-options" maxlength="120"></label>
+        <div class="slot-endpoint">
+          <label>Начало
+            <input name="start" type="time">
+          </label>
+          <select aria-label="День начала события" data-day-for="start"><option value="">Авто</option></select>
+        </div>
+        <div class="slot-endpoint">
+          <label>Конец
+            <input name="end" type="time">
+          </label>
+          <select aria-label="День конца события" data-day-for="end"><option value="">Авто</option></select>
+        </div>
+        <div class="actions event-actions">
+          <button type="button" class="move-up">Выше</button>
+          <button type="button" class="move-down">Ниже</button>
+          <button type="button" class="duplicate">Дублировать</button>
+          <button type="button" class="remove-event danger">Убрать</button>
+        </div>
+      </div>
+    </article>
+  </template>
+  <template id="room-settings">
+    <details class="room-settings">
+      <summary>Настроить помещение</summary>
+      <label>Подпись на карте
+        <input name="label" maxlength="45" placeholder="По умолчанию">
+      </label>
+      <label>Доступ на всю ночь
+        <select name="access">
+          <option value="open">Открыт</option>
+          <option value="staff">Только персонал</option>
+          <option value="blocked">Закрыт</option>
+        </select>
+      </label>
+      <button type="button" class="apply-room-settings">Применить</button>
+    </details>
+  </template>
+  <template id="room-row">
+    <article class="room-card">
+      <div class="room-heading">
+        <h2></h2>
+        <span class="badge room-state"></span>
+      </div>
+      <p class="room-current"></p>
+      <p class="room-next"></p>
+      <details>
+        <summary>Все события</summary>
+        <ul class="room-events"></ul>
+      </details>
+      <button type="button" class="remove-room danger">Убрать кабинет</button>
+    </article>
+  </template>
+  <script type="module" src="/website/admin/admin.mjs"></script>
+</body>
+</html>

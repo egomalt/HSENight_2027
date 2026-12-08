@@ -1,0 +1,178 @@
+html.application-theme {
+  color-scheme: only light;
+  --application-ink: #141007;
+  --application-yellow: var(--site-yellow);
+}
+
+.application-theme body {
+  min-height: 100dvh;
+  background: var(--application-yellow);
+  color: var(--application-ink);
+  font-family: Arial, sans-serif;
+}
+
+.application-banner {
+  overflow: hidden;
+  padding-bottom: .12em;
+}
+
+.application-banner h1 {
+  width: max-content;
+  margin: -.055em auto 0;
+  transform: scaleX(var(--title-scale, 1));
+  font: 800 clamp(4rem, 17vw, 14rem)/.82 Poster, Arial, sans-serif;
+  letter-spacing: -.055em;
+  text-transform: uppercase;
+}
+
+.account-content {
+  width: min(76rem, calc(100% - clamp(2rem, 11vw, 11rem)));
+  margin-inline: auto;
+  padding-block: clamp(2.15rem, 5dvh, 3.2rem) 4rem;
+}
+
+.application-step-title {
+  margin: 0 0 1rem;
+  font: 800 1.4rem/1.1 Arial, sans-serif;
+  text-transform: uppercase;
+}
+
+.application-form, .essay-upload {
+  max-width: 46rem;
+}
+
+.application-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.application-fields label, .essay-upload label {
+  display: grid;
+  gap: .45rem;
+  font-weight: 700;
+}
+
+.application-fields input, .essay-upload input {
+  width: 100%;
+  min-height: 2.85rem;
+  padding: .6rem .75rem;
+  border: 1px solid #14100785;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--application-yellow) 58%, white);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.application-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .7rem 1rem;
+}
+
+.application-action {
+  min-height: 3rem;
+  padding: .8rem 1.2rem;
+  border: 1px solid var(--application-ink);
+  background: var(--application-ink);
+  color: var(--application-yellow);
+  font: 700 .875rem/1.15 Arial, sans-serif;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.application-action:hover, .application-action:disabled {
+  background: var(--application-yellow);
+  color: var(--application-ink);
+}
+
+.application-reset {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: .6rem 0;
+  font: 700 .875rem/1.15 Arial, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+  cursor: pointer;
+}
+
+#save-status {
+  font-size: .875rem;
+}
+
+.essay-step {
+  position: relative;
+  margin-top: 2rem;
+  padding-block: 1.35rem;
+  border-top: 1px solid #1410075c;
+}
+
+.essay-content {
+  filter: blur(0);
+  opacity: 1;
+  transition: filter .42s ease, opacity .42s ease;
+}
+
+.essay-step.is-locked .essay-content {
+  filter: blur(5px);
+  opacity: .37;
+  user-select: none;
+}
+
+.essay-haze {
+  position: absolute;
+  inset: .15rem auto auto -1.35rem;
+  display: block;
+  width: min(31rem, calc(100% + 1.35rem));
+  height: 9.5rem;
+  opacity: 0;
+  transition: opacity .42s ease;
+  pointer-events: none;
+}
+
+.essay-step.is-locked .essay-haze {
+  opacity: 1;
+}
+
+.essay-lock {
+  position: absolute;
+  inset: auto auto -.65rem 0;
+  margin: 0;
+  padding: .4rem .7rem;
+  background: var(--application-yellow);
+  color: var(--application-ink);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.essay-step:not(.is-locked) .essay-lock,
+#essay-file-status:empty {
+  display: none;
+}
+
+.essay-upload input {
+  display: block;
+  margin-top: .55rem;
+}
+
+#essay-file-status {
+  margin: .55rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 31rem) {
+  .application-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .essay-content, .essay-haze {
+    transition: none;
+  }
+}
