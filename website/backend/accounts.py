@@ -156,6 +156,7 @@ def deliver_email(address: str, purpose: str, link: str) -> str | None:
 def issue_email_token(db: sqlite3.Connection, user_id: int, purpose: str) -> str:
     raw = secrets.token_urlsafe(32)
     db.execute("DELETE FROM email_tokens WHERE user_id = ? AND purpose = ? AND used_at IS NULL", (user_id, purpose))
+    require_active_account(db, user_id)
     db.execute("INSERT INTO email_tokens(token_hash, user_id, purpose, expires_at, created_at) VALUES (?, ?, ?, ?, ?)", (digest(raw), user_id, purpose, int(time.time()) + (24 * 3600 if purpose == "verify" else 3600), now_text()))
     return raw
 
@@ -164,8 +165,20 @@ def create_session(db: sqlite3.Connection, response: Response, user_id: int) -> 
     raw = secrets.token_urlsafe(32)
     current = int(time.time())
     db.execute("DELETE FROM sessions WHERE expires_at <= ?", (current,))
+    require_active_account(db, user_id)
     db.execute("INSERT INTO sessions(token_hash, user_id, csrf_token, expires_at, created_at) VALUES (?, ?, ?, ?, ?)", (digest(raw), user_id, secrets.token_urlsafe(32), current + SESSION_SECONDS, now_text()))
     response.set_cookie(SESSION_COOKIE, raw, max_age=SESSION_SECONDS, path="/", httponly=True, secure=not is_development(), samesite="lax")
+
+
+def require_active_account(db: sqlite3.Connection, user_id: int) -> None:
+    row = db.execute(
+        "SELECT b.user_id AS blocked FROM users u LEFT JOIN account_blocks b ON b.user_id = u.id WHERE u.id = ?",
+        (user_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(401, "Войдите в аккаунт")
+    if row["blocked"] is not None:
+        raise HTTPException(403, "Аккаунт заблокирован. Обратитесь к организаторам.")
 
 
 def current_user(request: Request) -> sqlite3.Row:
@@ -173,7 +186,12 @@ def current_user(request: Request) -> sqlite3.Row:
     if not token:
         raise HTTPException(401, "Войдите в аккаунт")
     with connect() as db:
-        row = db.execute("SELECT u.id, u.name, u.email, u.email_verified, s.csrf_token FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?", (digest(token), int(time.time()))).fetchone()
+        row = db.execute(
+            "SELECT u.id, u.name, u.email, u.email_verified, s.csrf_token FROM sessions s "
+            "JOIN users u ON u.id = s.user_id LEFT JOIN account_blocks b ON b.user_id = u.id "
+            "WHERE s.token_hash = ? AND s.expires_at > ? AND b.user_id IS NULL",
+            (digest(token), int(time.time())),
+        ).fetchone()
     if row is None or (row["email"] == LOCAL_ADMIN_EMAIL and not local_admin_available(request)):
         raise HTTPException(401, "Войдите в аккаунт")
     return row
@@ -187,10 +205,20 @@ def check_csrf(request: Request, user: sqlite3.Row) -> None:
 
 
 def account_payload(db: sqlite3.Connection, user: sqlite3.Row) -> dict:
-    registration = db.execute("SELECT status, created_at, confirmed_at FROM event_registrations WHERE user_id = ?", (user["id"],)).fetchone()
+    application = db.execute(
+        "SELECT coalesce(d.decision, 'pending') AS decision, a.given_name = '' AS details_required FROM applications a "
+        "LEFT JOIN application_decisions d ON d.application_id = a.id WHERE a.user_id = ?",
+        (user["id"],),
+    ).fetchone()
+    registration = db.execute(
+        "SELECT status, created_at, confirmed_at FROM event_registrations WHERE user_id = ?",
+        (user["id"],),
+    ).fetchone() if application and application["decision"] == "approved" else None
     return {
         "user": {"name": user["name"], "email": user["email"], "email_verified": bool(user["email_verified"])},
         "registration": dict(registration) if registration else None,
+        "application_decision": application["decision"] if application else None,
+        "application_details_required": bool(application and application["details_required"]),
         "csrf_token": user["csrf_token"],
     }
 
@@ -236,7 +264,6 @@ def register(body: RegisterBody, request: Request, response: Response):
         except sqlite3.IntegrityError:
             raise HTTPException(409, "На эту почту уже создан аккаунт") from None
         user_id = cursor.lastrowid
-        db.execute("INSERT INTO event_registrations(user_id, status, created_at) VALUES (?, 'pending_email', ?)", (user_id, now_text()))
         token = issue_email_token(db, user_id, "verify")
         create_session(db, response, user_id)
     try:
@@ -302,8 +329,7 @@ def verify_email(body: TokenBody, request: Request):
             raise HTTPException(400, "Ссылка недействительна или устарела")
         db.execute("UPDATE email_tokens SET used_at = ? WHERE token_hash = ?", (now_text(), digest(body.token)))
         db.execute("UPDATE users SET email_verified = 1 WHERE id = ?", (token["user_id"],))
-        db.execute("UPDATE event_registrations SET status = 'confirmed', confirmed_at = ?, cancelled_at = NULL WHERE user_id = ? AND status = 'pending_email'", (now_text(), token["user_id"]))
-    return {"message": "Почта подтверждена, вы записаны на Ночь Солянки"}
+    return {"message": "Почта подтверждена. Теперь вы можете отправить заявку на Ночь Солянки."}
 
 
 @router.post("/auth/forgot-password")
@@ -313,7 +339,11 @@ def forgot_password(body: EmailBody, request: Request):
     email = normalized_email(body.email)
     limit_request(request, "forgot", 10, 3600, email)
     with connect() as db:
-        user = db.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        db.execute("BEGIN IMMEDIATE")
+        user = db.execute(
+            "SELECT u.id FROM users u LEFT JOIN account_blocks b ON b.user_id = u.id "
+            "WHERE u.email = ? AND b.user_id IS NULL", (email,),
+        ).fetchone()
         token = issue_email_token(db, user["id"], "reset") if user and email != LOCAL_ADMIN_EMAIL else None
     debug_link = deliver_email(email, "reset", link_for(request, "reset", token)) if token else None
     return {"message": "Если аккаунт существует, письмо для восстановления отправлено", "debug_link": debug_link}
@@ -340,8 +370,14 @@ def event_register(request: Request):
     if not user["email_verified"]:
         raise HTTPException(403, "Сначала подтвердите почту")
     with connect() as db:
-        db.execute("INSERT INTO event_registrations(user_id, status, created_at, confirmed_at) VALUES (?, 'confirmed', ?, ?) ON CONFLICT(user_id) DO UPDATE SET status = 'confirmed', confirmed_at = excluded.confirmed_at, cancelled_at = NULL", (user["id"], now_text(), now_text()))
-    return {"message": "Вы записаны на Ночь Солянки"}
+        db.execute("BEGIN IMMEDIATE")
+        require_active_account(db, user["id"])
+        account = account_payload(db, user)
+        if account["application_decision"] != "approved":
+            raise HTTPException(403, "В список участников добавляют после одобрения заявки.")
+        if not account["registration"] or account["registration"]["status"] != "confirmed":
+            raise HTTPException(409, "Чтобы восстановить участие, обратитесь к организаторам.")
+    return {"message": "Вы уже в списке участников Ночи Солянки."}
 
 
 @router.delete("/registration")
@@ -349,5 +385,14 @@ def event_cancel(request: Request):
     user = current_user(request)
     check_csrf(request, user)
     with connect() as db:
-        db.execute("UPDATE event_registrations SET status = 'cancelled', cancelled_at = ? WHERE user_id = ?", (now_text(), user["id"]))
-    return {"message": "Запись отменена"}
+        db.execute("BEGIN IMMEDIATE")
+        require_active_account(db, user["id"])
+        changed = db.execute(
+            "UPDATE event_registrations SET status = 'cancelled', cancelled_at = ? WHERE user_id = ? "
+            "AND status = 'confirmed' AND EXISTS (SELECT 1 FROM applications a "
+            "JOIN application_decisions d ON d.application_id = a.id WHERE a.user_id = ? AND d.decision = 'approved')",
+            (now_text(), user["id"], user["id"]),
+        )
+        if not changed.rowcount:
+            raise HTTPException(409, "Вы не в списке участников.")
+    return {"message": "Участие отменено."}

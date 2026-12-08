@@ -1,6 +1,10 @@
+export type ApplicationDecision = 'pending' | 'approved' | 'rejected';
+
 export type AccountState = {
   user: { name: string; email: string; email_verified: boolean };
   registration: { status: 'pending_email' | 'confirmed' | 'cancelled'; created_at: string; confirmed_at: string | null } | null;
+  application_decision: ApplicationDecision | null;
+  application_details_required: boolean;
   csrf_token: string;
 };
 
@@ -36,21 +40,29 @@ export function api<T>(path: string, method = 'GET', body?: unknown, csrfToken?:
   });
 }
 
-export type Application = {
+export type SavedPersonalDetails = {
   given_name: string;
   family_name: string;
   patronymic: string;
   telegram: string;
-  essay_name: string;
 };
 
-export function uploadApplication(file: File, details: { givenName: string; familyName: string; patronymic: string; telegram: string }, csrfToken: string) {
+export type Application = SavedPersonalDetails & {
+  essay_name: string;
+  decision: ApplicationDecision;
+  participation: 'confirmed' | 'cancelled' | null;
+  details_required: boolean;
+};
+
+export type ApplicationState = { application: Application | null; details: SavedPersonalDetails | null };
+
+export function uploadApplication(file: File, csrfToken: string) {
   return request<{ application: Application }>('/application', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/octet-stream',
       'X-CSRF-Token': csrfToken,
-      'X-Application-Details': encodeURIComponent(JSON.stringify({ ...details, filename: file.name })),
+      'X-Application-Details': encodeURIComponent(JSON.stringify({ filename: file.name })),
     },
     body: file,
   });

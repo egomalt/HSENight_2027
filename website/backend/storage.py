@@ -83,4 +83,68 @@ def init_db() -> None:
                 reviewed INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS applications_recency_idx ON applications(submitted_at DESC, id DESC);
+            CREATE TABLE IF NOT EXISTS application_drafts (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                given_name TEXT NOT NULL,
+                family_name TEXT NOT NULL,
+                patronymic TEXT NOT NULL,
+                telegram TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS application_decisions (
+                application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
+                decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),
+                decided_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS night_people (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,
+                team_role TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL DEFAULT '',
+                contact TEXT NOT NULL DEFAULT '',
+                assignment TEXT NOT NULL DEFAULT '',
+                arrived_at TEXT,
+                revision INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE TRIGGER IF NOT EXISTS roster_registration_created AFTER INSERT ON event_registrations
+            WHEN EXISTS (SELECT 1 FROM applications a JOIN application_decisions d ON d.application_id = a.id
+                         WHERE a.user_id = NEW.user_id AND d.decision = 'approved')
+            BEGIN
+                INSERT INTO night_people (user_id) VALUES (NEW.user_id)
+                ON CONFLICT(user_id) DO UPDATE SET revision = revision + 1;
+            END;
+            CREATE TRIGGER IF NOT EXISTS roster_registration_changed AFTER UPDATE ON event_registrations
+            WHEN EXISTS (SELECT 1 FROM applications a JOIN application_decisions d ON d.application_id = a.id
+                         WHERE a.user_id = NEW.user_id AND d.decision = 'approved')
+            BEGIN
+                INSERT INTO night_people (user_id) VALUES (NEW.user_id)
+                ON CONFLICT(user_id) DO UPDATE SET revision = revision + 1,
+                    arrived_at = CASE WHEN team_role = '' AND NEW.status = 'cancelled' THEN NULL ELSE arrived_at END;
+            END;
+            CREATE TRIGGER IF NOT EXISTS roster_registration_removed AFTER DELETE ON event_registrations
+            BEGIN
+                DELETE FROM night_people WHERE user_id = OLD.user_id AND team_role = '';
+                UPDATE night_people SET revision = revision + 1 WHERE user_id = OLD.user_id;
+            END;
+            CREATE TRIGGER IF NOT EXISTS roster_account_removed AFTER UPDATE OF user_id ON night_people
+            WHEN NEW.user_id IS NULL AND NEW.team_role = ''
+            BEGIN
+                DELETE FROM night_people WHERE id = NEW.id;
+            END;
+            INSERT OR IGNORE INTO night_people (user_id)
+                SELECT a.user_id FROM applications a JOIN application_decisions d ON d.application_id = a.id
+                JOIN event_registrations r ON r.user_id = a.user_id
+                WHERE d.decision = 'approved' AND r.status IN ('confirmed', 'cancelled');
+            CREATE TABLE IF NOT EXISTS account_blocks (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                reason TEXT NOT NULL,
+                blocked_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS account_admin_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_id INTEGER NOT NULL,
+                actor_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS account_admin_log_target_idx ON account_admin_log(target_id, id DESC);
         """)

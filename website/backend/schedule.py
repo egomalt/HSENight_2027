@@ -11,10 +11,10 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from .admin_access import require_admin
+from .admin_access import require_lead
 from .storage import connect
 
-router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/api/admin", dependencies=[Depends(require_lead)])
 WEBSITE = Path(__file__).resolve().parents[1]
 DEMO = WEBSITE / "data" / "schedule.json"
 FLOORS = json.loads((WEBSITE / "admin" / "floor-plans.json").read_text(encoding="utf-8"))

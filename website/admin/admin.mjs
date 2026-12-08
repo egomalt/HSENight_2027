@@ -1,4 +1,7 @@
 import { api } from './site-api.mjs';
+import { loadPeople } from './people.mjs';
+import { loadApplications, openReview } from './application-review.mjs';
+import { loadAccounts, openAccount } from './account-management.mjs';
 import { accessLabels, floorPlans, locationAccess, mapRooms, matchingMapRooms, roomAccess, roomKey } from './admin-floor-plan.mjs';
 import { automaticDay, firstDay, hasTime, localDateTime, overlaps, roomSlot, secondDay } from './night-slot.mjs';
 
@@ -735,104 +738,51 @@ async function loadSchedule() {
   }
 }
 
-const list = $('#application-list');
-const applicationsStatus = $('#applications-status');
-const unreviewed = $('#unreviewed');
-const search = $('#app-search');
-const pagination = $('#pagination');
-const previous = $('#previous-page');
-const next = $('#next-page');
-const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', dateStyle: 'medium', timeStyle: 'short' });
-let offset = 0;
-let listRequest = 0;
-let searchTimer;
-
-function renderApplication(item) {
-  const row = $('#application-row').content.firstElementChild.cloneNode(true);
-  row.querySelector('h2').textContent = [item.family_name, item.given_name, item.patronymic].join(' ');
-  row.querySelector('.telegram').textContent = item.telegram;
-  const time = row.querySelector('time');
-  time.dateTime = item.submitted_at;
-  time.textContent = date.format(new Date(item.submitted_at)) + ' МСК';
-  const base = '/api/admin/applications/' + encodeURIComponent(item.id);
-  const download = row.querySelector('.essay-download');
-  download.href = base + '/essay';
-  download.title = item.essay_name;
-  const status = row.querySelector('.review-status');
-  status.textContent = item.reviewed ? 'Просмотрена' : 'Новая';
-  status.classList.toggle('reviewed', !!item.reviewed);
-  const review = row.querySelector('.review');
-  review.textContent = item.reviewed ? 'Вернуть в новые' : 'Отметить просмотренной';
-  review.addEventListener('click', async () => {
-    review.disabled = true;
-    try {
-      await api(base, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reviewed: !item.reviewed }),
-      });
-      await loadApplications();
-    } catch (failure) {
-      applicationsStatus.textContent = failure.message;
-      review.disabled = false;
-    }
-  });
-  return row;
-}
-
-async function loadApplications() {
-  const request = ++listRequest;
-  applicationsStatus.textContent = 'Загружаем заявки…';
-  list.replaceChildren();
-  pagination.hidden = true;
-  try {
-    const params = new URLSearchParams({ offset, unreviewed: Number(unreviewed.checked), q: search.value.trim() });
-    const { applications, hasMore } = await api('/api/admin/applications?' + params);
-    if (request !== listRequest) return;
-    if (!applications.length && offset > 0) {
-      offset -= 50;
-      return loadApplications();
-    }
-    applicationsStatus.textContent = applications.length ? '' :
-      search.value.trim() ? 'По этому запросу заявок нет.' :
-      unreviewed.checked ? 'Новых заявок нет.' : 'Отправленных заявок пока нет.';
-    list.replaceChildren(...applications.map(renderApplication));
-    previous.disabled = offset === 0;
-    next.disabled = !hasMore;
-    pagination.hidden = offset === 0 && !hasMore;
-  } catch (failure) {
-    if (request === listRequest) applicationsStatus.textContent = failure.message;
-  }
-}
-
-unreviewed.addEventListener('change', () => { offset = 0; loadApplications(); });
-search.addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  listRequest++;
-  offset = 0;
-  searchTimer = setTimeout(loadApplications, 180);
-});
-previous.addEventListener('click', () => { offset -= 50; loadApplications(); });
-next.addEventListener('click', () => { offset += 50; loadApplications(); });
+const sectionNames = {
+  applications: 'Заявки на участие', people: 'Люди на Ночи', schedule: 'Расписание', rooms: 'Кабинеты', accounts: 'Аккаунты сайта',
+};
+let manageAccounts = false;
 
 function showSection() {
-  const names = { schedule: 'Расписание', rooms: 'Кабинеты', applications: 'Заявки' };
-  const hash = location.hash.slice(1);
-  const active = Object.hasOwn(names, hash) ? hash : 'schedule';
+  const [route, query] = location.hash.slice(1).split('?');
+  const [section, id] = route.split('/');
+  const active = Object.hasOwn(sectionNames, section) && (section !== 'accounts' || manageAccounts) ? section : 'applications';
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   for (const tab of document.querySelectorAll('.sidebar nav a')) {
     const selected = tab.hash === '#' + active;
-    if (selected) tab.setAttribute('aria-current', 'true');
+    if (selected) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
     $(tab.hash).hidden = !selected;
   }
-  $('#workspace-title').textContent = names[active];
-  $('#publish-controls').hidden = active === 'applications';
-  scheduleStatus.hidden = active === 'applications';
-  if (active === 'applications') loadApplications();
+  $('#workspace-title').textContent = sectionNames[active];
+  document.title = sectionNames[active] + ' · Управление Ночью';
+  const program = active === 'schedule' || active === 'rooms';
+  $('#publish-controls').hidden = !program;
+  scheduleStatus.hidden = !program;
+  if (active === 'applications') {
+    loadApplications();
+    if (section === active && id) openReview(id, manageAccounts);
+  }
+  if (active === 'people') loadPeople(query ? new URLSearchParams(query) : undefined);
+  if (active === 'accounts') {
+    loadAccounts();
+    if (id && /^\d+$/.test(id)) openAccount(id);
+  }
   if (active === 'rooms' && revision !== undefined) updateSchedule();
 }
 
-addEventListener('hashchange', showSection);
-showSection();
-loadAccount();
-loadSchedule();
+async function startWorkspace() {
+  await loadAccount();
+  try {
+    const access = await api('/api/admin/workspace');
+    manageAccounts = access.manage_accounts;
+    for (const item of document.querySelectorAll('[data-admin-only]')) item.hidden = !manageAccounts;
+    $('#admin-account-role').textContent = manageAccounts ? 'Администратор' : 'Главный организатор';
+    $('main').hidden = false;
+    $('.sidebar nav').hidden = false;
+    addEventListener('hashchange', showSection);
+    showSection();
+    loadSchedule();
+  } catch (error) { accountStatus.textContent = error.message; }
+}
+startWorkspace();

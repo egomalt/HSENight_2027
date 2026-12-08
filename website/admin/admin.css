@@ -221,6 +221,8 @@ input:not([type="checkbox"]), select {
   overflow-wrap: anywhere;
 }
 .candidate p, #applications-status { margin: .35rem 0; font-size: .9rem; color: var(--muted); }
+.application-statuses { display: grid; gap: .3rem; }
+.application-decision-actions { grid-column: 1 / -1; }
 .essay-download { text-decoration: none; display: inline-flex; align-items: center; }
 #pagination { margin-top: .8rem; }
 
@@ -342,3 +344,65 @@ input:not([type="checkbox"]), select {
 .room-settings summary { cursor: pointer; font-size: .9rem; font-weight: 700; }
 .room-settings label { display: grid; gap: .3rem; margin-block: .6rem; }
 .room-settings label input { font-weight: 400; }
+
+.accounts-toolbar { justify-content: flex-start; align-items: flex-end; gap: .75rem 1rem; }
+.accounts-toolbar label { display: grid; gap: .35rem; min-width: 0; }
+.accounts-toolbar label:first-child { flex: 1 1 18rem; max-width: 28rem; }
+.accounts-list { display: grid; gap: .55rem; }
+.account-management-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--panel);
+}
+.account-management-identity { overflow-wrap: anywhere; }
+.account-management-identity p { margin: .2rem 0 0; font-size: .85rem; color: var(--muted); }
+.account-management-labels { display: flex; flex-wrap: wrap; gap: .35rem; }
+.accounts-pagination, .accounts-log { margin-top: 1rem; }
+.accounts-log { font-size: .875rem; }
+.accounts-log summary { cursor: pointer; }
+.accounts-log li + li { margin-top: .2rem; }
+.account-dialog {
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  color: var(--ink);
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.account-dialog::backdrop { background: #19181499; }
+.account-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.account-detail-fields { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr); gap: .4rem .8rem; }
+.account-detail-fields dt { color: var(--muted); }
+.account-detail-fields dd { margin: 0; }
+.account-detail-actions, #account-action-form .actions { margin-top: 1rem; }
+#account-action-form label { display: grid; gap: .35rem; }
+#account-action-submit.danger { background: #962e29; color: white; }
+@media (max-width: 44rem) {
+  .account-management-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .account-management-labels { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.sidebar { overflow-y: auto; gap: 1.5rem; }
+.nav-group { padding: .8rem .7rem .15rem; color: #c5bca9; font-size: .75rem; }
+.section-intro { max-width: 46rem; margin: .25rem 0 1.15rem; color: var(--muted); }
+.roster-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.roster-counts { font-weight: bold; }
+.person-form, .person-form label { display: grid; gap: .4rem; }
+.person-form { gap: .8rem; margin: 1rem 0; }
+.person-form p { margin: 0; }
+.review-file { display: grid; justify-items: start; gap: .5rem; margin: 1rem 0; overflow-wrap: anywhere; }
+.review-file h3 { margin: 0; }
+.essay-preview { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 45vh; width: 100%; padding: .8rem; background: var(--paper); font: inherit; }
+.related, #person-actions:not(:empty) { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+#applications .checkbox { display: flex; }
+@media (max-width: 44rem) {
+  .nav-group { display: none; }
+  .roster-row { grid-template-columns: minmax(0, 1fr); }
+}

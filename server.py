@@ -6,7 +6,9 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from website.backend.accounts import router as accounts_router
+from website.backend.admin_accounts import router as admin_accounts_router
 from website.backend.applications import router as applications_router
+from website.backend.roster import router as roster_router
 from website.backend.schedule import public_schedule, router as schedule_router
 from website.backend.storage import init_db
 
@@ -16,8 +18,10 @@ DIST = ROOT / "dist"
 app = FastAPI(title="Ночь Солянки", docs_url=None, redoc_url=None)
 init_db()
 app.include_router(accounts_router)
+app.include_router(admin_accounts_router)
 app.include_router(applications_router)
 app.include_router(schedule_router)
+app.include_router(roster_router)
 app.mount("/assets", StaticFiles(directory=DIST / "assets", check_dir=False), name="assets")
 
 

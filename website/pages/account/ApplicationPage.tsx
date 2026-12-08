@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PosterTopbar } from '../../components/PosterTopbar';
-import { api, ApiError, uploadApplication, type AccountState, type Application } from '../../account/api';
+import { api, ApiError, uploadApplication, type AccountState, type Application, type ApplicationState, type SavedPersonalDetails } from '../../account/api';
 import { paintEssayHaze } from './essayHaze';
 import './application.css';
 
@@ -37,12 +37,21 @@ function clearDraft() {
   }
 }
 
+function rememberLocalDetails(values: string[]) {
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(values));
+  } catch {
+    // The form still works without browser storage.
+  }
+}
+
 export function ApplicationPage() {
   const [draft] = useState(readDraft);
   const [saved, setSaved] = useState(Boolean(draft));
   const [fileName, setFileName] = useState('');
   const [submitted, setSubmitted] = useState<Application | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [accountLink, setAccountLink] = useState<string | null>(null);
   const banner = useRef<HTMLDivElement>(null);
@@ -74,35 +83,49 @@ export function ApplicationPage() {
 
   useEffect(() => {
     let active = true;
-    void api<{ application: Application | null }>('/application')
-      .then(({ application }) => {
-        if (active && application) showSubmitted(application);
+    void api<ApplicationState>('/application')
+      .then(({ application, details }) => {
+        if (!active) return;
+        if (application) showSubmitted(application);
+        else if (details) {
+          fillDetails(details);
+          clearDraft();
+          setSaved(true);
+        } else setSaved(false);
       })
       .catch((failure) => {
         if (active && !(failure instanceof ApiError && failure.status === 401)) {
           setStatus('Не удалось проверить сохранённую заявку.');
         }
-      });
+      })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
-  function showSubmitted(application: Application) {
-    const values = [application.given_name, application.family_name, application.patronymic, application.telegram];
+  function fillDetails(details: SavedPersonalDetails) {
+    const values = [details.given_name, details.family_name, details.patronymic, details.telegram];
     fields.forEach(({ id }, index) => {
       const input = form.current?.elements.namedItem(id);
       if (input instanceof HTMLInputElement) input.value = values[index];
     });
+  }
+
+  function showSubmitted(application: Application) {
+    fillDetails(application);
     clearDraft();
-    setSaved(true);
+    setSaved(!application.details_required);
     setSubmitted(application);
     setAccountLink(null);
-    setStatus('Заявка отправлена.');
+    if (application.details_required) setStatus('Данные о себе сброшены. Заполни их заново. Эссе сохранено.');
+    else if (application.participation === 'confirmed') setStatus('Заявка одобрена. Ты в списке участников.');
+    else if (application.participation === 'cancelled') setStatus('Участие отменено.');
+    else if (application.decision === 'rejected') setStatus('Заявка отклонена.');
+    else setStatus('Заявка отправлена и ждёт решения организаторов.');
   }
 
   async function sendApplication() {
     const file = essayFile.current?.files?.[0];
     if (!saved || submitting || submitted || !file || !form.current) return;
-    const values = new FormData(form.current);
     setSubmitting(true);
     setStatus('Отправляем заявку…');
     setAccountLink(null);
@@ -113,12 +136,7 @@ export function ApplicationPage() {
         setAccountLink('/account/profile');
         return;
       }
-      const { application } = await uploadApplication(file, {
-        givenName: String(values.get('given-name')).trim(),
-        familyName: String(values.get('family-name')).trim(),
-        patronymic: String(values.get('patronymic')).trim(),
-        telegram: String(values.get('telegram')).trim(),
-      }, account.csrf_token);
+      const { application } = await uploadApplication(file, account.csrf_token);
       showSubmitted(application);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) {
@@ -132,8 +150,9 @@ export function ApplicationPage() {
     }
   }
 
-  function saveDetails(event: FormEvent<HTMLFormElement>) {
+  async function saveDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading || submitting) return;
     const formElement = event.currentTarget;
     const inputs = Array.from(formElement.querySelectorAll<HTMLInputElement>('input[required]'));
     const values = inputs.map((input) => {
@@ -147,10 +166,32 @@ export function ApplicationPage() {
     });
     if (!formElement.reportValidity()) return;
 
+    setSubmitting(true);
+    setStatus('');
     try {
-      sessionStorage.setItem(draftKey, JSON.stringify(values));
-    } catch {
-      // The essay can still be unlocked on this page.
+      const account = await api<AccountState>('/auth/me');
+      if (!account.user.email_verified) {
+        rememberLocalDetails(values);
+      } else {
+        const [givenName, familyName, patronymic, telegram] = values;
+        const result = await api<ApplicationState>('/application/details', 'PUT', {
+          givenName, familyName, patronymic, telegram,
+        }, account.csrf_token);
+        if (result.application) {
+          showSubmitted(result.application);
+          return;
+        }
+        if (result.details) fillDetails(result.details);
+        clearDraft();
+      }
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) rememberLocalDetails(values);
+      else {
+        setStatus(failure instanceof Error ? failure.message : 'Не удалось сохранить данные.');
+        return;
+      }
+    } finally {
+      setSubmitting(false);
     }
     setSaved(true);
     window.requestAnimationFrame(() => essayTitle.current?.focus());
@@ -164,15 +205,34 @@ export function ApplicationPage() {
     }
   }
 
-  function resetApplication() {
+  async function resetDetails() {
+    if (loading || submitting) return;
+    if (submitted && !submitted.details_required
+        && !window.confirm('Очистить имя, фамилию, отчество и Telegram? Эссе сохранится, а заявку нужно будет рассмотреть заново.')) return;
+    setSubmitting(true);
+    setStatus('');
+    try {
+      const account = await api<AccountState>('/auth/me');
+      const result = await api<ApplicationState>('/application/details', 'DELETE', undefined, account.csrf_token);
+      if (result.application) {
+        showSubmitted(result.application);
+        return;
+      }
+      setSubmitted(null);
+    } catch (failure) {
+      if (!(failure instanceof ApiError && failure.status === 401 && !submitted)) {
+        setStatus(failure instanceof Error ? failure.message : 'Не удалось сбросить данные.');
+        return;
+      }
+    } finally {
+      setSubmitting(false);
+    }
     const inputs = form.current?.querySelectorAll('input');
     inputs?.forEach((input) => {
       input.value = '';
       input.setCustomValidity('');
     });
     clearDraft();
-    if (essayFile.current) essayFile.current.value = '';
-    setFileName('');
     setStatus('');
     setAccountLink(null);
     setSaved(false);
@@ -199,7 +259,7 @@ export function ApplicationPage() {
                       name={id}
                       type="text"
                       required
-                      readOnly={submitting || Boolean(submitted)}
+                      readOnly={loading || submitting || Boolean(submitted && !submitted.details_required)}
                       maxLength={id === 'telegram' ? 33 : 100}
                       defaultValue={draft?.[index]}
                       placeholder={id === 'telegram' ? '@username' : undefined}
@@ -210,11 +270,12 @@ export function ApplicationPage() {
                 ))}
               </div>
               <div className="application-actions">
-                <button type="submit" className="application-action" disabled={saved}>Сохранить данные</button>
-                <button type="button" className="application-reset" disabled={submitting} hidden={Boolean(submitted)} onClick={resetApplication}>Сбросить заявку</button>
+                <button type="submit" className="application-action" disabled={loading || submitting || saved}>Сохранить данные</button>
+                <button type="button" className="application-reset" disabled={loading || submitting} onClick={resetDetails}>Сбросить данные о себе</button>
                 <span id="save-status" role="status">{saved ? 'Данные сохранены' : ''}</span>
               </div>
             </form>
+            {!saved && status && <p role="status">{status}</p>}
           </section>
           <section className={saved ? 'essay-step' : 'essay-step is-locked'} aria-labelledby="essay-title">
             <div className="essay-content" inert={!saved}>
