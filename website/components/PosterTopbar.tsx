@@ -50,8 +50,9 @@ export function PosterTopbar({ current }: { current: '/' | '/account' }) {
           </a>
         ))}
       </nav>
-      <a className="poster-account" href="/account" aria-current={current === '/account' ? 'page' : undefined}>
-        Заявка <span aria-hidden="true">→</span>
+      <a className="poster-account" href="/account" aria-label="Заявка" title="Заявка"
+        aria-current={current === '/account' ? 'page' : undefined}>
+        <span className="poster-account-icon" aria-hidden="true" />
       </a>
     </header>
   );
