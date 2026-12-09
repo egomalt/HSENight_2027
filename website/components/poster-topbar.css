@@ -1,4 +1,4 @@
-.poster-home, .application-theme { --poster-nav-height: 4rem; }
+.poster-home, .application-theme, .schedule-theme { --poster-nav-height: 4rem; }
 
 .poster-topbar {
   --nav-bg: #20150f;
@@ -53,7 +53,7 @@
 .poster-topbar :focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 2px; }
 
 @media (width < 40rem) {
-  .poster-home, .application-theme { --poster-nav-height: 3.5rem; }
+  .poster-home, .application-theme, .schedule-theme { --poster-nav-height: 3.5rem; }
   .poster-topbar { column-gap: .85rem; }
   .poster-toggle {
     display: flex;

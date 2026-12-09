@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
+import { PosterTopbar } from './components/PosterTopbar';
 import { SiteHeader } from './components/SiteChrome';
 import { Home } from './pages/Home';
 import { Schedule } from './pages/Schedule';
@@ -45,6 +46,7 @@ document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdm
 const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about'].includes(route);
 document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('application-theme', isApplication);
+document.documentElement.classList.toggle('schedule-theme', route === '/schedule');
 if (isHome) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#261912');
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
@@ -62,6 +64,8 @@ if (isHome) {
       history.scrollRestoration = previousRestoration;
     }, { once: true });
   }
+} else if (route === '/schedule') {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#261912');
 } else if (isApplication || isAdminLogin) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }
@@ -69,6 +73,7 @@ if (isHome) {
 function App() {
   if (isHome) return <Home />;
   if (isApplication) return <ApplicationPage />;
+  if (route === '/schedule') return <><PosterTopbar current="/schedule" /><Schedule /></>;
   if (isAdminLogin) return <LoginPage />;
 
   return (
@@ -76,7 +81,6 @@ function App() {
       <SiteHeader route={route} plain={Boolean(AccountScreen)} />
       {AccountScreen ? <AccountScreen />
         : route === '/game' ? <Suspense fallback={<main className="game-loading" role="status">Загрузка игры…</main>}><Game /></Suspense>
-        : route === '/schedule' ? <Schedule />
         : <About />}
     </>
   );
