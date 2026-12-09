@@ -21,30 +21,21 @@
   font: 650 .875rem/1.2 Manrope, Arial, sans-serif;
 }
 .poster-topbar a { text-decoration: none; }
-.poster-nav { display: flex; align-items: center; gap: clamp(1.25rem, 3.2vw, 3.5rem); }
+.poster-nav { display: flex; align-items: center; gap: clamp(.75rem, 1.4vw, 1.25rem); }
 .poster-nav a {
   display: flex;
   align-items: center;
   min-height: 44px;
-  gap: .55rem;
 }
-.poster-nav a::before {
-  content: '';
-  width: .36rem;
-  height: .36rem;
-  background: transparent;
-}
-.poster-nav a[aria-current='page'], .poster-nav a:hover { color: var(--nav-accent); }
-.poster-nav a[aria-current='page']::before { background: currentColor; }
+.poster-nav a:hover { color: var(--nav-accent); }
 .poster-account {
   display: grid;
   place-items: center;
   min-width: 44px;
   min-height: 44px;
-  color: var(--nav-accent);
+  color: inherit;
 }
-.poster-account:hover,
-.poster-account[aria-current='page'] { background: var(--nav-rule); }
+.poster-account:hover { color: var(--nav-accent); }
 .poster-account-icon {
   display: grid;
   justify-items: center;
@@ -94,5 +85,4 @@
     border-block: 1px solid var(--nav-rule);
   }
   .poster-nav[data-open='true'] { display: grid; gap: 0; }
-  .poster-nav a { min-height: 48px; }
 }

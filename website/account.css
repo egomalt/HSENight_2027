@@ -27,6 +27,8 @@ body.account-theme {
   gap: 12px 20px;
 }
 
+.account-header nav { column-gap: .875rem; }
+
 .account-page {
   width: min(100% - 32px, 560px);
   margin: 32px auto;

@@ -10,10 +10,9 @@
 .site-header { height: 68px; padding: 0 clamp(20px, 3.5vw, 64px); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 20; background: var(--bg); }
 .brand { font: 700 28px/1 Pixelify, monospace; text-decoration: none; letter-spacing: -.035em; }
 .brand-dot, .title-period { color: var(--amber); }
-.site-nav { display: flex; gap: clamp(24px, 3vw, 52px); align-items: center; height: 100%; }
+.site-nav { display: flex; gap: clamp(.75rem, 1.4vw, 1.25rem); align-items: center; height: 100%; }
 .site-nav a { height: 100%; display: flex; align-items: center; position: relative; font: 700 13px/1 Manrope, Arial, sans-serif; letter-spacing: .015em; text-decoration: none; color: var(--muted); transition: color .2s; }
-.site-nav a:hover, .site-nav a[aria-current] { color: var(--text); }
-.site-nav a[aria-current]::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--amber); }
+.site-nav a:hover { color: var(--text); }
 .menu-toggle { display: none; }
 .site-footer { display: flex; justify-content: space-between; padding: 22px clamp(20px, 3.5vw, 64px); border-top: 1px solid var(--line); color: var(--muted); font: 11px/1.5 'Courier New', monospace; letter-spacing: .03em; }
 
@@ -68,8 +67,7 @@ h1, h2, h3, p { margin-top: 0; }
   .menu-toggle span { display: block; width: 100%; height: 2px; background: var(--text); }
   .site-nav { position: absolute; top: 59px; left: 0; right: 0; height: auto; display: none; flex-direction: column; align-items: stretch; gap: 0; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 20px 20px; }
   .site-nav.is-open { display: flex; }
-  .site-nav a { min-height: 52px; font-size: 16px; }
-  .site-nav a[aria-current]::after { top: 14px; right: auto; left: -20px; width: 3px; height: 25px; }
+  .site-nav a { min-height: 44px; font-size: 16px; }
   .site-footer { flex-direction: column; gap: 7px; padding: 20px; }
   .content-width { width: calc(100% - 40px); }
 

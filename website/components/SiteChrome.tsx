@@ -3,7 +3,6 @@ import { useState } from 'react';
 const links = [
   ['/', 'Главная'],
   ['/schedule', 'Расписание'],
-  ['/game', 'Мини-игра'],
   ['/about', 'О событии'],
   ['/account/profile', 'Кабинет'],
 ] as const;

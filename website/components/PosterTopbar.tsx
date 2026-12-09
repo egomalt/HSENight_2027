@@ -4,7 +4,6 @@ import './poster-topbar.css';
 const links = [
   ['/', 'Главная'],
   ['/schedule', 'Расписание'],
-  ['/game', 'Мини-игра'],
 ] as const;
 
 export function PosterTopbar({ current }: { current: '/' | '/account' }) {
