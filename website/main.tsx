@@ -46,7 +46,22 @@ const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/abo
 document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('application-theme', isApplication);
 if (isHome) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', siteYellow);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#261912');
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (navigation?.type === 'reload') {
+    const previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    if (location.hash === '#excerpts') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    window.scrollTo(0, 0);
+    window.addEventListener('pageshow', () => {
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+    }, { once: true });
+    window.addEventListener('pagehide', () => {
+      history.scrollRestoration = previousRestoration;
+    }, { once: true });
+  }
 } else if (isApplication || isAdminLogin) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }
