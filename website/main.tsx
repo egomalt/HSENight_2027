@@ -48,7 +48,7 @@ document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('application-theme', isApplication);
 document.documentElement.classList.toggle('schedule-theme', route === '/schedule');
 if (isHome) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#261912');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#160f0b');
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (navigation?.type === 'reload') {
     const previousRestoration = history.scrollRestoration;
@@ -65,7 +65,7 @@ if (isHome) {
     }, { once: true });
   }
 } else if (route === '/schedule') {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#261912');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#160f0b');
 } else if (isApplication || isAdminLogin) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }

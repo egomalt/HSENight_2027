@@ -1,4 +1,8 @@
 .poster-home, .application-theme, .schedule-theme { --poster-nav-height: 4rem; }
+.poster-home .poster-topbar, .schedule-theme .poster-topbar {
+  --nav-bg: #120d09;
+  --nav-rule: #362820;
+}
 
 .poster-topbar {
   --nav-bg: #20150f;

@@ -6,7 +6,7 @@ html.poster-home { scroll-behavior: auto; }
   min-height: 12rem;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  background: radial-gradient(ellipse at 48% 45%, #302017, var(--tobacco) 73%);
+  background: radial-gradient(ellipse at 48% 45%, var(--tobacco-light), var(--tobacco) 73%);
 }
 .liner-print {
   position: relative;
