@@ -1,0 +1,22 @@
+html.poster-home,
+html.schedule-theme {
+  --tobacco: #261912;
+  --paper-ink: #bfab91;
+  --track-ink: #decab0;
+  --title-ink: #f2b84b;
+  --cover-gutter: clamp(.85rem, 2vw, 3rem);
+  color-scheme: dark;
+}
+
+.liner-wall {
+  position: absolute;
+  inset: .4rem var(--cover-gutter) 0;
+  overflow: hidden;
+  margin: 0;
+  color: #a18a70;
+  font: 600 max(.67rem, .98vw, 1.14svh)/1.38 Manrope, Arial, sans-serif;
+  letter-spacing: .10em;
+  text-align: justify;
+  text-transform: uppercase;
+  user-select: none;
+}

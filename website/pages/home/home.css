@@ -1,11 +1,4 @@
-html.poster-home {
-  --tobacco: #261912;
-  --paper-ink: #bfab91;
-  --title-ink: #f2b84b;
-  --cover-gutter: clamp(.85rem, 2vw, 3rem);
-  scroll-behavior: auto;
-  color-scheme: dark;
-}
+html.poster-home { scroll-behavior: auto; }
 
 .poster-home body { background: var(--tobacco); color: var(--paper-ink); }
 .liner-cover {
@@ -20,18 +13,6 @@ html.poster-home {
   overflow: hidden;
   isolation: isolate;
   container-type: inline-size;
-}
-.liner-wall {
-  position: absolute;
-  inset: .4rem var(--cover-gutter) 0;
-  overflow: hidden;
-  margin: 0;
-  color: #a18a70;
-  font: 600 max(.67rem, .98vw, 1.14svh)/1.38 Manrope, Arial, sans-serif;
-  letter-spacing: .10em;
-  text-align: justify;
-  text-transform: uppercase;
-  user-select: none;
 }
 .liner-title {
   position: absolute;
@@ -90,7 +71,7 @@ html.poster-home {
   padding-block: clamp(.85rem, 1.5vw, 1.8rem);
 }
 .liner-pair dt {
-  color: #decab0;
+  color: var(--track-ink);
   font: 650 clamp(1.35rem, 2.45vw, 3rem)/1.13 Manrope, Arial, sans-serif;
   letter-spacing: -.04em;
   overflow-wrap: anywhere;

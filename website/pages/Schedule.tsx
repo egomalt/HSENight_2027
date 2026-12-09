@@ -18,8 +18,6 @@ type ScheduleData = {
 const timeZone = 'Europe/Moscow';
 const moscowTime = new Intl.DateTimeFormat('ru-RU', { timeZone, hour: '2-digit', minute: '2-digit' });
 const moscowDay = new Intl.DateTimeFormat('ru-RU', { timeZone, day: 'numeric', month: 'long' });
-const moscowWeekday = new Intl.DateTimeFormat('ru-RU', { timeZone, weekday: 'long' });
-const moscowDateKey = new Intl.DateTimeFormat('sv-SE', { timeZone, dateStyle: 'short' });
 
 function groupSchedule(events: ScheduleEvent[]) {
   const byStart = new Map<number, ScheduleEvent[]>();
@@ -35,14 +33,9 @@ function groupSchedule(events: ScheduleEvent[]) {
     byStart.set(start, group);
   }
 
-  const days = new Map<string, { start: number; events: ScheduleEvent[] }[]>();
-  for (const [start, events] of [...byStart].sort(([a], [b]) => a - b)) {
-    const key = moscowDateKey.format(start);
-    const groups = days.get(key) ?? [];
-    groups.push({ start, events });
-    days.set(key, groups);
-  }
-  return { days: [...days], unscheduled };
+  const slots = Array.from(byStart, ([start, events]) => ({ start, events }))
+    .sort((a, b) => a.start - b.start);
+  return { slots, unscheduled };
 }
 
 const slotId = (start: number) => `slot-${start}`;
@@ -53,14 +46,16 @@ function EventList({ events, current }: { events: ScheduleEvent[]; current: Set<
   return (
     <ul className="schedule-events">
       {events.map(event => (
-        <li className="schedule-item" key={event.id}>
-          <h4>{event.title}</h4>
+        <li className={current.has(event.id) ? 'schedule-item is-live' : 'schedule-item'} key={event.id}>
+          <div>
+            <h3>{event.title}</h3>
+            {event.kind && <span className="schedule-kind">{event.kind}</span>}
+            {current.has(event.id) && <span className="schedule-on-air">Идёт сейчас</span>}
+          </div>
           <p className="schedule-item-meta">
             <span className="schedule-room">{roomLabel(event)}</span>
             {event.end && <span>до <time dateTime={event.end}>{moscowTime.format(Date.parse(event.end))}</time></span>}
-            {event.kind && <span>{event.kind}</span>}
           </p>
-          {current.has(event.id) && <span className="schedule-on-air">Идёт сейчас</span>}
         </li>
       ))}
     </ul>
@@ -85,8 +80,7 @@ export function Schedule() {
     return () => { controller.abort(); window.clearInterval(timer); };
   }, []);
 
-  const { days, unscheduled } = useMemo(() => groupSchedule(data?.events ?? []), [data]);
-  const slots = days.flatMap(([, groups]) => groups);
+  const { slots, unscheduled } = useMemo(() => groupSchedule(data?.events ?? []), [data]);
   const first = slots[0];
   const previewSlot = previewLive ? slots.find(slot =>
     slot.events.filter(event => Date.parse(event.end) > slot.start).length > 1,
@@ -107,14 +101,16 @@ export function Schedule() {
 
   return (
     <>
-      <main className="schedule-page content-width">
+      <main className="schedule-page">
         <header className="schedule-header">
-          <p>20–21 февраля 2027 <span>·</span> МСК</p>
-          <h1>Расписание</h1>
+          <div className="schedule-title-field">
+            <h1>Расписание</h1>
+          </div>
+          <p className="liner-caption"><span>20–21 февраля 2027</span><span>Москва · МСК</span></p>
         </header>
 
         {first && (
-          <section className="schedule-live" aria-label="Сейчас и далее">
+          <section className={current.size ? 'schedule-live is-live' : 'schedule-live'} aria-label="Сейчас и далее">
             <div aria-live="polite">
               {beforeStart ? (
                 <><h2>До начала</h2><p>{moscowDay.format(first.start)} в <time dateTime={new Date(first.start).toISOString()}>{moscowTime.format(first.start)}</time></p></>
@@ -132,32 +128,21 @@ export function Schedule() {
 
         {error ? <p role="alert">Не удалось загрузить расписание. Попробуй обновить страницу.</p>
           : !data ? <p role="status">Загружаем расписание…</p>
-          : !days.length && !unscheduled.length ? <p>Здесь пока нет событий.</p>
+          : !slots.length && !unscheduled.length ? <p>Здесь пока нет событий.</p>
           : (
             <div className="schedule-program">
-              {days.map(([date, groups]) => {
-                const start = groups[0].start;
-                return (
-                  <section key={date} aria-labelledby={`day-${date}`}>
-                    <h2 className="schedule-day" id={`day-${date}`}>
-                      <time dateTime={date}>{moscowDay.format(start)}</time>
-                      <span>{moscowWeekday.format(start)}</span>
-                    </h2>
-                    {groups.map(({ start, events }) => (
-                      <section key={start} className="schedule-slot" id={slotId(start)} tabIndex={-1}
-                        aria-labelledby={`time-${start}`}>
-                        <h3 className="schedule-time" id={`time-${start}`}>
-                          <time dateTime={new Date(start).toISOString()}>{moscowTime.format(start)}</time>
-                        </h3>
-                        <EventList events={events} current={current} />
-                      </section>
-                    ))}
-                  </section>
-                );
-              })}
+              {slots.map(({ start, events }) => (
+                <section key={start} className="schedule-slot" id={slotId(start)} tabIndex={-1}
+                  aria-labelledby={`time-${start}`}>
+                  <h2 className="schedule-time" id={`time-${start}`}>
+                    <time dateTime={new Date(start).toISOString()}>{moscowTime.format(start)}</time>
+                  </h2>
+                  <EventList events={events} current={current} />
+                </section>
+              ))}
               {unscheduled.length > 0 && (
                 <section aria-labelledby="schedule-unscheduled">
-                  <h2 className="schedule-day" id="schedule-unscheduled">Время уточняется</h2>
+                  <h2 className="schedule-undated-title" id="schedule-unscheduled">Время уточняется</h2>
                   <div className="schedule-slot schedule-slot-undated"><EventList events={unscheduled} current={current} /></div>
                 </section>
               )}
