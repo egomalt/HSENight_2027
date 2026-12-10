@@ -1,4 +1,4 @@
-import { SiteFooter } from '../components/SiteChrome';
+import { SiteFooter } from '../components/SiteFooter';
 
 export function About() {
   return (

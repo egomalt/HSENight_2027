@@ -1,9 +1,13 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
+import { PosterTopbar } from './components/PosterTopbar';
 import { SiteHeader } from './components/SiteChrome';
 import { Home } from './pages/Home';
 import { Schedule } from './pages/Schedule';
+import { SiteFooter } from './components/SiteFooter';
+import { Help } from './pages/Help';
 import { About } from './pages/About';
+import { previewPalette } from './preview';
 import { siteYellow } from './theme';
 import { ApplicationPage } from './pages/account/ApplicationPage';
 import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
@@ -28,6 +32,7 @@ const titles: Record<string, string> = {
   '/': 'THERE YOU ARE • 20–21 февраля 2027',
   '/schedule': 'Расписание — Ночь Солянки',
   '/game': 'Мини-игра — Ночь Солянки',
+  '/help': 'Помощь — Ночь Солянки',
   '/about': 'О событии — Ночь Солянки',
   '/register': 'Регистрация — Ночь Солянки',
   '/login': 'Вход — Ночь Солянки',
@@ -42,18 +47,49 @@ document.title = isAdminLogin ? 'Вход в админку • THERE YOU ARE' :
 document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
-const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about'].includes(route);
+const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about', '/help'].includes(route);
+const homePalette = isHome ? (previewPalette ?? 'pumpkin') : null;
 document.documentElement.classList.toggle('poster-home', isHome);
+document.documentElement.classList.toggle('poster-butter', homePalette === 'butter' || homePalette === 'pumpkin' || homePalette === 'cocoa' || homePalette === 'aubergine');
+document.documentElement.classList.toggle('poster-pumpkin', homePalette === 'pumpkin');
+document.documentElement.classList.toggle('poster-cocoa', homePalette === 'cocoa');
+document.documentElement.classList.toggle('poster-heat', homePalette === 'heat');
+document.documentElement.classList.toggle('poster-amethyst', homePalette === 'amethyst');
+document.documentElement.classList.toggle('poster-forest', homePalette === 'forest');
+document.documentElement.classList.toggle('poster-coastal', homePalette === 'coastal');
+document.documentElement.classList.toggle('poster-aubergine', homePalette === 'aubergine');
 document.documentElement.classList.toggle('application-theme', isApplication);
+document.documentElement.classList.toggle('schedule-theme', route === '/schedule');
+document.documentElement.classList.toggle('help-theme', route === '/help');
 if (isHome) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', siteYellow);
+  const paletteColors = { butter: '#f2e6b3', pumpkin: '#1b100b', cocoa: '#ffe4b5', aubergine: '#5b2a86', heat: '#0b0a0f', amethyst: '#22153c', forest: '#003e1f', coastal: '#0f3b59' };
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', homePalette ? paletteColors[homePalette] : '#160f0b');
+  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (navigation?.type === 'reload') {
+    const previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    if (location.hash === '#excerpts') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    window.scrollTo(0, 0);
+    window.addEventListener('pageshow', () => {
+      requestAnimationFrame(() => window.scrollTo(0, 0));
+    }, { once: true });
+    window.addEventListener('pagehide', () => {
+      history.scrollRestoration = previousRestoration;
+    }, { once: true });
+  }
+} else if (route === '/schedule' || route === '/help') {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', route === '/schedule' ? '#1b100b' : '#160f0b');
 } else if (isApplication || isAdminLogin) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isApplication ? '#1b100b' : '#141007');
 }
 
 function App() {
   if (isHome) return <Home />;
   if (isApplication) return <ApplicationPage />;
+  if (route === '/schedule') return <><PosterTopbar current="/schedule" /><Schedule /></>;
+  if (route === '/help') return <><PosterTopbar current="/help" /><Help /><SiteFooter /></>;
   if (isAdminLogin) return <LoginPage />;
 
   return (
@@ -61,7 +97,6 @@ function App() {
       <SiteHeader route={route} plain={Boolean(AccountScreen)} />
       {AccountScreen ? <AccountScreen />
         : route === '/game' ? <Suspense fallback={<main className="game-loading" role="status">Загрузка игры…</main>}><Game /></Suspense>
-        : route === '/schedule' ? <Schedule />
         : <About />}
     </>
   );

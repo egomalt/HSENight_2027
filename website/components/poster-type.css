@@ -1,0 +1,51 @@
+html.poster-home.poster-pumpkin,
+html.schedule-theme,
+html.application-theme {
+  --butter: #f1e0c6;
+  --cookie: #1b100b;
+}
+
+html.poster-home,
+html.schedule-theme,
+html.application-theme,
+html.help-theme {
+  --tobacco: #160f0b;
+  --paper-ink: #bfab91;
+  --track-ink: #decab0;
+  --title-ink: #f2b84b;
+  --cover-gutter: clamp(.85rem, 2vw, 3rem);
+  color-scheme: dark;
+}
+
+.liner-wall {
+  position: absolute;
+  inset: .4rem var(--cover-gutter) 0;
+  overflow: hidden;
+  margin: 0;
+  color: #a18a70;
+  font: 600 max(.67rem, .98vw, 1.14svh)/1.38 Manrope, Arial, sans-serif;
+  letter-spacing: .10em;
+  text-align: justify;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.liner-ink { display: block; position: relative; }
+.liner-ink > span, .liner-ink::before, .liner-ink::after { display: block; padding: 0 .09em; }
+.liner-ink > span {
+  mask-image: linear-gradient(to right, transparent 4%, black 11%, black 74%, transparent 85%);
+}
+.liner-ink::before, .liner-ink::after {
+  content: attr(data-title);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.liner-ink::before {
+  filter: blur(.018em);
+  mask-image: linear-gradient(to right, black 4%, transparent 11%, transparent 74%, black 83%, transparent 96%);
+}
+.liner-ink::after {
+  filter: blur(.039em);
+  mask-image: linear-gradient(to right, transparent 81%, black 96%);
+}

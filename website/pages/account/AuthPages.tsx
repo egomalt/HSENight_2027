@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { SiteFooter } from '../../components/SiteChrome';
+import { SiteFooter } from '../../components/SiteFooter';
 import { api, type AccountState, type ActionResult } from '../../account/api';
 import '../../account.css';
 import './admin-login.css';

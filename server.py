@@ -62,6 +62,7 @@ def wardrobe_preview():
 @app.get("/game", include_in_schema=False)
 @app.get("/schedule", include_in_schema=False)
 @app.get("/about", include_in_schema=False)
+@app.get("/help", include_in_schema=False)
 @app.get("/register", include_in_schema=False)
 @app.get("/login", include_in_schema=False)
 @app.get("/account", include_in_schema=False)

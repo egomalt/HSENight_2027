@@ -1,0 +1,149 @@
+html.schedule-theme {
+  --tobacco: var(--cookie);
+  --track-ink: var(--butter);
+  --title-ink: var(--butter);
+  --paper-ink: color-mix(in srgb, var(--butter) 83%, var(--cookie));
+  --line: color-mix(in srgb, var(--butter) 27%, var(--cookie));
+}
+.schedule-theme body {
+  --bg: var(--tobacco);
+  --text: var(--track-ink);
+  --muted: var(--paper-ink);
+  --violet: var(--title-ink);
+}
+.schedule-theme .poster-topbar {
+  --nav-bg: var(--cookie);
+  --nav-text: var(--butter);
+  --nav-accent: var(--butter);
+  --nav-rule: var(--line);
+}
+.schedule-theme .site-footer {
+  --violet: var(--butter);
+  background: var(--cookie);
+  color: var(--paper-ink);
+}
+.schedule-theme .site-footer,
+.schedule-theme .footer-credit { border-color: var(--line); }
+.schedule-theme .site-footer :is(a, h2, strong) { color: var(--butter); }
+
+.schedule-page {
+  width: 100%;
+  min-height: 75vh;
+  padding-bottom: clamp(3.5rem, 8vw, 8rem);
+}
+
+.schedule-header { margin-bottom: clamp(1.5rem, 3.4vw, 3.75rem); }
+.schedule-title-field {
+  display: grid;
+  place-items: center;
+  min-height: clamp(7rem, 19vw, 21rem);
+  padding-inline: var(--cover-gutter);
+}
+.schedule-title-field h1 {
+  margin: 0;
+  color: var(--title-ink);
+  font: 800 min(11vw, 12rem)/1 Poster, Arial, sans-serif;
+  transform: scaleY(1.24);
+  letter-spacing: -.045em;
+  text-transform: uppercase;
+}
+.schedule-header .liner-caption { margin: 0; }
+
+.schedule-page > [role],
+.schedule-live,
+.schedule-program { margin-inline: var(--cover-gutter); }
+
+.schedule-live {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .65rem 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: clamp(.6rem, 1vw, 1.25rem);
+}
+.schedule-live h2 { margin: 0; color: var(--title-ink); font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; }
+.schedule-live p, .schedule-live ul { margin: .4rem 0 0; padding: 0; font-size: .95rem; }
+.schedule-live ul { list-style: none; }
+.schedule-live li + li { margin-top: .2rem; }
+.schedule-live p span, .schedule-live li span { color: var(--muted); }
+.schedule-live a {
+  display: inline-flex;
+  align-items: center;
+  gap: .75em;
+  min-height: 44px;
+  color: var(--title-ink);
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.schedule-live a:hover { text-decoration: underline; text-underline-offset: .22em; }
+
+.schedule-undated-title {
+  margin: 1.6rem 0 0;
+  color: var(--title-ink);
+  font-size: .85rem;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.schedule-slot {
+  --slot-space: clamp(.85rem, 1.5vw, 1.8rem);
+  display: grid;
+  grid-template-columns: clamp(5rem, 12vw, 11rem) minmax(0, 1fr);
+  scroll-margin-top: calc(var(--poster-nav-height) + .75rem);
+}
+.schedule-slot + .schedule-slot { border-top: 1px solid var(--line); }
+.schedule-slot-undated .schedule-events { grid-column: 2; }
+.schedule-time {
+  margin: 0;
+  padding-top: var(--slot-space);
+  color: var(--title-ink);
+  font: 650 clamp(1.3rem, 2.45vw, 3rem)/1.13 Manrope, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+}
+.schedule-events { margin: 0; padding: 0; list-style: none; }
+.schedule-item {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: .45rem 4vw;
+  padding-block: var(--slot-space);
+  overflow-wrap: anywhere;
+}
+.schedule-item + .schedule-item { padding-top: 0; }
+.schedule-item h3 {
+  margin: 0;
+  font: 650 clamp(1.35rem, 2.45vw, 3rem)/1.13 Manrope, Arial, sans-serif;
+  letter-spacing: -.04em;
+}
+.schedule-item.is-live h3 { color: var(--title-ink); }
+.schedule-kind {
+  display: block;
+  margin-top: .35rem;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.schedule-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .2rem .75rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(.85rem, 1.2vw, 1.15rem);
+}
+.schedule-room { color: var(--text); }
+.schedule-on-air {
+  display: inline-block;
+  margin-top: .35rem;
+  color: var(--title-ink);
+  font-size: .8rem;
+}
+
+@media (max-width: 42rem) {
+  .schedule-slot { display: block; }
+  .schedule-time { padding-top: 1rem; }
+  .schedule-item { grid-template-columns: minmax(0, 1fr); padding-block: .75rem 1.1rem; }
+}

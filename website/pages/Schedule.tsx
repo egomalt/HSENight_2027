@@ -1,5 +1,7 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import { SiteFooter } from '../components/SiteChrome';
+import { useEffect, useMemo, useState } from 'react';
+import { SiteFooter } from '../components/SiteFooter';
+import { previewSchedule } from '../preview';
+import './schedule.css';
 
 type ScheduleEvent = {
   id: string;
@@ -7,30 +9,63 @@ type ScheduleEvent = {
   kind: string;
   start: string;
   end: string;
-  building: string;
   room: string;
 };
 
 type ScheduleData = {
-  demo: boolean;
-  timezone: string;
-  buildings: string[];
   events: ScheduleEvent[];
 };
 
-const moscowTime = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit',
-});
+const timeZone = 'Europe/Moscow';
+const moscowTime = new Intl.DateTimeFormat('ru-RU', { timeZone, hour: '2-digit', minute: '2-digit' });
+const moscowDay = new Intl.DateTimeFormat('ru-RU', { timeZone, day: 'numeric', month: 'long' });
 
-function time(iso: string) {
-  return moscowTime.format(new Date(iso));
+function groupSchedule(events: ScheduleEvent[]) {
+  const byStart = new Map<number, ScheduleEvent[]>();
+  const unscheduled: ScheduleEvent[] = [];
+  for (const event of events) {
+    const start = Date.parse(event.start);
+    if (!Number.isFinite(start)) {
+      unscheduled.push(event);
+      continue;
+    }
+    const group = byStart.get(start) ?? [];
+    group.push(event);
+    byStart.set(start, group);
+  }
+
+  const slots = Array.from(byStart, ([start, events]) => ({ start, events }))
+    .sort((a, b) => a.start - b.start);
+  return { slots, unscheduled };
+}
+
+const slotId = (start: number) => `slot-${start}`;
+const roomLabel = (event: ScheduleEvent) => event.room || 'Аудитория уточняется';
+
+function EventList({ events, current }: { events: ScheduleEvent[]; current: Set<string> }) {
+  return (
+    <ul className="schedule-events">
+      {events.map(event => (
+        <li className={current.has(event.id) ? 'schedule-item is-live' : 'schedule-item'} key={event.id}>
+          <div>
+            <h3>{event.title}</h3>
+            {event.kind && <span className="schedule-kind">{event.kind}</span>}
+            {current.has(event.id) && <span className="schedule-on-air">Идёт сейчас</span>}
+          </div>
+          <p className="schedule-item-meta">
+            <span className="schedule-room">{roomLabel(event)}</span>
+            {event.end && <span>до <time dateTime={event.end}>{moscowTime.format(Date.parse(event.end))}</time></span>}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function Schedule() {
   const [data, setData] = useState<ScheduleData | null>(null);
   const [error, setError] = useState(false);
-  const [building, setBuilding] = useState('Все корпуса');
-  const [now, setNow] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => Date.now());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,78 +76,78 @@ export function Schedule() {
       })
       .then(setData)
       .catch(() => { if (!controller.signal.aborted) setError(true); });
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    const timer = window.setInterval(() => setClock(Date.now()), 15_000);
     return () => { controller.abort(); window.clearInterval(timer); };
   }, []);
 
-  const events = useMemo(() => [...(data?.events ?? [])].sort((a, b) => {
-    if (!a.start) return b.start ? 1 : 0;
-    if (!b.start) return -1;
-    return Date.parse(a.start) - Date.parse(b.start);
-  }), [data]);
-  const filtered = useMemo(() => events.filter(event => building === 'Все корпуса' || event.building === building), [events, building]);
-  const groups = useMemo(() => {
-    const result = new Map<string, ScheduleEvent[]>();
-    for (const event of filtered) {
-      const group = result.get(event.start) ?? [];
-      group.push(event);
-      result.set(event.start, group);
-    }
-    return [...result];
-  }, [filtered]);
+  const { slots, unscheduled } = useMemo(() => groupSchedule(data?.events ?? []), [data]);
+  const first = slots[0];
+  const previewSlot = previewSchedule ? slots.find(slot =>
+    slot.events.filter(event => Date.parse(event.end) > slot.start).length > 1,
+  ) ?? first : undefined;
+  const now = previewSlot?.start ?? clock;
+  const next = slots.find(slot => slot.start > now);
+  const current = new Set<string>();
+  let currentSlot: (typeof slots)[number] | undefined;
+  const liveEvents = slots.flatMap(slot => {
+    if (slot.start > now) return [];
+    const events = slot.events.filter(event => now < Date.parse(event.end));
+    if (events.length) currentSlot ??= slot;
+    for (const event of events) current.add(event.id);
+    return events;
+  });
+  const target = currentSlot ?? next;
+  const beforeStart = first && now < first.start;
 
-  const timed = events.filter(event => event.start);
-  const current = timed.filter(event => Date.parse(event.start) <= now && now < Date.parse(event.end));
-  const next = timed.find(event => Date.parse(event.start) > now);
-  let statusTitle = '';
-  let statusDetail = '';
-  if (timed.length) {
-    if (now < Date.parse(timed[0].start)) {
-      statusTitle = 'До начала';
-      statusDetail = `Первое событие ${Number(timed[0].start.slice(8, 10))} февраля в ${time(timed[0].start)} МСК`;
-    } else if (current.length) {
-      statusTitle = 'Сейчас идёт';
-      statusDetail = current.map(event => event.title).join(' · ');
-    } else if (next) {
-      statusTitle = 'Сейчас пауза';
-      statusDetail = `Далее в ${time(next.start)} — ${next.title}`;
-    } else {
-      statusTitle = 'Ночь завершилась';
-      statusDetail = 'Спасибо, что были с нами';
-    }
-  }
-
-  let lastDate = '';
   return (
     <>
-      <main className="editorial-page schedule-page content-width">
-        <p className="eyebrow">20—21 ФЕВРАЛЯ 2027 / МОСКВА</p>
-        <div className="schedule-heading"><h1>Расписание<span className="title-period">.</span></h1><p>Прямая ссылка для QR: <span>/schedule</span></p></div>
-        {data?.demo && <div className="demo-note"><strong>Деморасписание</strong><span>Программа и аудитории примерные. Точные данные появятся позже.</span></div>}
-        <div className="live-status" aria-live="polite">
-          {data && <><span className="status-pulse" aria-hidden="true" /><div><strong>{statusTitle}</strong><p>{statusDetail}</p>{current.length > 0 && next && <span className="next-line">Далее в {time(next.start)} — {next.title}</span>}</div></>}
-        </div>
-        <div className="schedule-controls" aria-label="Фильтр по корпусу">
-          {data && ['Все корпуса', ...data.buildings].map(item =>
-            <button type="button" key={item} aria-pressed={item === building} onClick={() => setBuilding(item)}>{item}</button>
+      <main className="schedule-page">
+        <header className="schedule-header">
+          <div className="schedule-title-field">
+            <h1>Расписание</h1>
+          </div>
+          <p className="liner-caption"><span>20–21 февраля 2027</span><span>Москва · МСК</span></p>
+        </header>
+
+        {first && (
+          <section className={current.size ? 'schedule-live is-live' : 'schedule-live'} aria-label="Сейчас и далее">
+            <div aria-live="polite">
+              {beforeStart ? (
+                <><h2>До начала</h2><p>{moscowDay.format(first.start)} в <time dateTime={new Date(first.start).toISOString()}>{moscowTime.format(first.start)}</time></p></>
+              ) : current.size || next ? (
+                <>
+                  <h2>{current.size ? 'Сейчас идёт' : 'Сейчас пауза'}</h2>
+                  {liveEvents.length > 0 && <ul>{liveEvents.map(event => <li key={event.id}>{event.title} <span>· {roomLabel(event)}</span></li>)}</ul>}
+                  {next && <p><span>Далее в {moscowTime.format(next.start)}</span> · {next.events.map(event => event.title).join(' / ')}</p>}
+                </>
+              ) : <h2>Ночь завершилась</h2>}
+            </div>
+            {target && <a href={`#${slotId(target.start)}`}>{beforeStart ? 'К первому событию' : current.size ? 'К текущему времени' : 'К следующему событию'} <span aria-hidden="true">↓</span></a>}
+          </section>
+        )}
+
+        {error ? <p role="alert">Не удалось загрузить расписание. Попробуй обновить страницу.</p>
+          : !data ? <p role="status">Загружаем расписание…</p>
+          : !slots.length && !unscheduled.length ? <p>Здесь пока нет событий.</p>
+          : (
+            <div className="schedule-program">
+              {slots.map(({ start, events }) => (
+                <section key={start} className="schedule-slot" id={slotId(start)} tabIndex={-1}
+                  aria-labelledby={`time-${start}`}>
+                  <h2 className="schedule-time" id={`time-${start}`}>
+                    <time dateTime={new Date(start).toISOString()}>{moscowTime.format(start)}</time>
+                  </h2>
+                  <EventList events={events} current={current} />
+                </section>
+              ))}
+              {unscheduled.length > 0 && (
+                <section aria-labelledby="schedule-unscheduled">
+                  <h2 className="schedule-undated-title" id="schedule-unscheduled">Время уточняется</h2>
+                  <div className="schedule-slot schedule-slot-undated"><EventList events={unscheduled} current={current} /></div>
+                </section>
+              )}
+            </div>
           )}
-        </div>
-        <div className="timeline">
-          {error ? <p>Не удалось загрузить расписание. Обновите страницу позже.</p> : !data ? <p className="loading">Загружаем расписание…</p> : !groups.length ? <p>Здесь пока нет событий.</p> : groups.map(([start, items]) => {
-            const date = start.slice(0, 10);
-            const showDate = date !== lastDate;
-            lastDate = date;
-            return <Fragment key={start}>
-              {start && showDate && <p className="timeline-day">{date === '2027-02-20' ? '20 ФЕВРАЛЯ · СУББОТА' : '21 ФЕВРАЛЯ · ВОСКРЕСЕНЬЕ'}</p>}
-              <section className="time-group"><h2>{start ? time(start) : 'Без времени'}</h2><div className="time-events">
-                {items.map(event => <article key={event.id} className={`schedule-event${Date.parse(event.start) <= now && now < Date.parse(event.end) ? ' is-current' : ''}`}>
-                  <div><span className="event-kind">{event.kind}</span><h3>{event.title}</h3></div>
-                  <p>{event.building} <span aria-hidden="true">/</span> {event.room}</p>
-                </article>)}
-              </div></section>
-            </Fragment>;
-          })}
-        </div>
       </main>
       <SiteFooter />
     </>

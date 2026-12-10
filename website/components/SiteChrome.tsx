@@ -1,9 +1,9 @@
+import { previewHref } from '../preview';
 import { useState } from 'react';
 
 const links = [
   ['/', 'Главная'],
   ['/schedule', 'Расписание'],
-  ['/game', 'Мини-игра'],
   ['/about', 'О событии'],
   ['/account/profile', 'Кабинет'],
 ] as const;
@@ -11,7 +11,7 @@ const links = [
 export function SiteHeader({ route, plain = false }: { route: string; plain?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigation = links.map(([href, label]) => (
-    <a key={href} href={href} aria-current={route === href ? 'page' : undefined}>{label}</a>
+    <a key={href} href={previewHref(href)} aria-current={route === href ? 'page' : undefined}>{label}</a>
   ));
 
   if (plain) {
@@ -19,7 +19,7 @@ export function SiteHeader({ route, plain = false }: { route: string; plain?: bo
   }
   return (
     <header className="site-header">
-      <a className="brand" href="/" aria-label="26PM — на главную">26PM<span className="brand-dot">.</span></a>
+      <a className="brand" href={previewHref('/')} aria-label="26PM — на главную">26PM<span className="brand-dot">.</span></a>
       <button
         className="menu-toggle"
         type="button"
@@ -33,8 +33,4 @@ export function SiteHeader({ route, plain = false }: { route: string; plain?: bo
       </nav>
     </header>
   );
-}
-
-export function SiteFooter() {
-  return <footer className="site-footer"><span>Ночь Солянки · 20—21.02.2027</span><span>МатИнфо × МатФиз · 26PM</span></footer>;
 }

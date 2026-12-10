@@ -1,0 +1,49 @@
+<svg width="803" height="538" viewBox="0 0 803 538" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_3_152)">
+<rect x="7.5" y="7.5" width="788" height="523" stroke-width="15" stroke="white"/>
+<g clip-path="url(#clip1_3_152)">
+<rect opacity="0.089" x="202.4" y="45" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.217" x="282.1" y="45" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.423" x="361.8" y="45" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.696" x="441.5" y="45" width="79.7" height="79.7" fill="white"/>
+<rect x="521.2" y="45" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.598" x="600.9" y="45" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.367" x="680.6" y="45" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.089" x="122.7" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.276" x="202.4" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.606" x="282.1" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect x="361.8" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.794" x="441.5" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.388" x="521.2" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.221" x="600.9" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.111" x="680.6" y="124.7" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.098" x="43" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.294" x="122.7" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.611" x="202.4" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect x="282.1" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.628" x="361.8" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.323" x="441.5" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.141" x="521.2" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.077" x="600.9" y="204.4" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.327" x="43" y="284.1" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.589" x="122.7" y="284.1" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.871" x="202.4" y="284.1" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.556" x="282.1" y="284.1" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.285" x="361.8" y="284.1" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.123" x="441.5" y="284.1" width="79.7" height="79.7" fill="white"/>
+<rect opacity="0.051" x="521.2" y="284.1" width="79.7" height="79.7" fill="white"/>
+</g>
+<path d="M46 493V471C46 444 63 435 93 428L150 417C162 414 166 411 166 406C166 399 159 397 148 396C138 395 124 395 115 396C102 397 97 402 96 413H46C49 383 71 367 133 367C185 367 211 377 212 406C213 429 196 438 171 444L116 455C109 456 104 458 101 460H211V493H46Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+<path d="M217 433C217 387 239 366 300 366C349 366 372 379 376 406H330C328 399 318 396 300 396C276 396 263 398 263 418C272 413 283 411 309 411C354 411 379 422 379 451C379 483 350 496 300 496C240 496 217 480 217 433ZM264 450C264 460 276 464 298 464C321 464 332 460 332 450C332 441 321 437 298 437C276 437 264 441 264 450Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+<path d="M387 370H498C531 370 548 385 548 412C548 439 529 455 498 455H433V493H387V370ZM433 402V423H489C497 423 502 419 502 412C502 406 498 402 489 402H433Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+<path d="M554 370H608L656 430L704 370H757V493H712V426L662 493H649L599 426V493H554V370Z" fill-rule="evenodd" clip-rule="evenodd" fill="white"/>
+</g>
+<defs>
+<clipPath id="clip0_3_152">
+<rect width="803" height="538" fill="white"/>
+</clipPath>
+<clipPath id="clip1_3_152">
+<rect width="717.3" height="305" fill="white" transform="translate(43 45)"/>
+</clipPath>
+</defs>
+</svg>
