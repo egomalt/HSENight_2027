@@ -23,15 +23,13 @@ export function Home() {
           </div>
         </header>
         <dl id="excerpts" aria-label="Отрывки и возможные ассоциации" className="liner-list">
-          {excerpts.map(({ line, state, track, artist, writers, source }) => (
+          {excerpts.map(({ line, state, track, artist, source }) => (
             <div className="liner-pair" key={line}>
               <dt lang="en">{line}</dt>
               <dd className="liner-state">{state}</dd>
               <dd className="liner-credit">
                 <a lang="en" href={source}>{track}</a>
-                {' · '}{writers.length === 1 && writers[0] === artist
-                  ? <>Автор и исполнитель — <span lang="en">{artist}</span></>
-                  : <><span lang="en">{artist}</span> · {writers.length === 1 ? 'Автор' : 'Авторы'} — <span lang="en">{writers.join(', ')}</span></>}
+                {' · '}<span lang="en">{artist}</span>
               </dd>
             </div>
           ))}
