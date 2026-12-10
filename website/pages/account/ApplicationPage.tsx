@@ -1,3 +1,4 @@
+import { SiteFooter } from '../../components/SiteFooter';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PosterTopbar } from '../../components/PosterTopbar';
 import { api, ApiError, uploadApplication, type AccountState, type Application, type ApplicationState, type SavedPersonalDetails } from '../../account/api';
@@ -311,6 +312,7 @@ export function ApplicationPage() {
           </section>
         </div>
       </main>
+      <SiteFooter />
     </>
   );
 }

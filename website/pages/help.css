@@ -1,0 +1,32 @@
+.help-theme body {
+  background: var(--tobacco);
+  color: var(--track-ink);
+  --violet: var(--title-ink);
+}
+.help-page {
+  width: min(calc(100% - 2 * var(--cover-gutter)), 53rem);
+  margin-inline: auto;
+  padding-block: clamp(3rem, 8vw, 8rem);
+}
+.help-page h1 {
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+  color: var(--title-ink);
+  font: 800 clamp(2.7rem, 8vw, 6rem)/1 Poster, Arial, sans-serif;
+  letter-spacing: -.045em;
+}
+.help-page details { border-top: 1px solid #403027; }
+.help-page details:last-child { border-bottom: 1px solid #403027; }
+.help-page summary {
+  padding-block: 1rem;
+  cursor: pointer;
+  font-size: clamp(1rem, 2.3vw, 1.25rem);
+  font-weight: 650;
+}
+.help-page summary::marker { color: var(--title-ink); }
+.help-page details p { margin: 0 0 1rem; color: var(--paper-ink); }
+.help-page details a {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: var(--title-ink);
+  text-underline-offset: .23em;
+}

@@ -1,3 +1,4 @@
+import { SiteFooter } from '../components/SiteFooter';
 import { ExcerptWall } from '../components/ExcerptWall';
 import { PosterTopbar } from '../components/PosterTopbar';
 import { excerpts } from '../data/excerpts';
@@ -36,6 +37,7 @@ export function Home() {
           ))}
         </dl>
       </main>
+      <SiteFooter />
     </>
   );
 }

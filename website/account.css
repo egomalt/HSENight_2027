@@ -76,10 +76,3 @@ body.account-theme {
 .account-person {
   overflow-wrap: anywhere;
 }
-
-.account-theme .site-footer {
-  border-color: currentColor;
-  color: inherit;
-  font: inherit;
-  font-size: 0.875rem;
-}

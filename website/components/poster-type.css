@@ -1,5 +1,6 @@
 html.poster-home,
-html.schedule-theme {
+html.schedule-theme,
+html.help-theme {
   --tobacco: #160f0b;
   --tobacco-light: #20150f;
   --paper-ink: #bfab91;
@@ -20,4 +21,24 @@ html.schedule-theme {
   text-align: justify;
   text-transform: uppercase;
   user-select: none;
+}
+
+.liner-ink { display: block; position: relative; }
+.liner-ink > span, .liner-ink::before, .liner-ink::after { display: block; padding: 0 .09em; }
+.liner-ink > span {
+  mask-image: linear-gradient(to right, transparent 4%, black 11%, black 74%, transparent 85%);
+}
+.liner-ink::before, .liner-ink::after {
+  content: attr(data-title);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.liner-ink::before {
+  filter: blur(.018em);
+  mask-image: linear-gradient(to right, black 4%, transparent 11%, transparent 74%, black 83%, transparent 96%);
+}
+.liner-ink::after {
+  filter: blur(.039em);
+  mask-image: linear-gradient(to right, transparent 81%, black 96%);
 }

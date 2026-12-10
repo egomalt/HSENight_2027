@@ -33,7 +33,3 @@ export function SiteHeader({ route, plain = false }: { route: string; plain?: bo
     </header>
   );
 }
-
-export function SiteFooter() {
-  return <footer className="site-footer"><span>Ночь Солянки · 20—21.02.2027</span><span>МатИнфо × МатФиз · 26PM</span></footer>;
-}

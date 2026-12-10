@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SiteFooter } from '../components/SiteChrome';
+import { SiteFooter } from '../components/SiteFooter';
 import './schedule.css';
 
 type ScheduleEvent = {

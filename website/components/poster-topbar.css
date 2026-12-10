@@ -1,5 +1,5 @@
-.poster-home, .application-theme, .schedule-theme { --poster-nav-height: 4rem; }
-.poster-home .poster-topbar, .schedule-theme .poster-topbar {
+.poster-home, .application-theme, .schedule-theme, .help-theme { --poster-nav-height: 4rem; }
+.poster-home .poster-topbar, .schedule-theme .poster-topbar, .help-theme .poster-topbar {
   --nav-bg: #120d09;
   --nav-rule: #362820;
 }
@@ -57,7 +57,7 @@
 .poster-topbar :focus-visible { outline: 2px solid var(--nav-accent); outline-offset: 2px; }
 
 @media (width < 40rem) {
-  .poster-home, .application-theme, .schedule-theme { --poster-nav-height: 3.5rem; }
+  .poster-home, .application-theme, .schedule-theme, .help-theme { --poster-nav-height: 3.5rem; }
   .poster-topbar { column-gap: .85rem; }
   .poster-toggle {
     display: flex;
