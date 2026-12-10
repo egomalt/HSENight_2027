@@ -8,8 +8,17 @@ const links = [
 
 export function PosterTopbar({ current }: { current: '/' | '/account' | '/schedule' }) {
   const [open, setOpen] = useState(false);
+  const [pastTop, setPastTop] = useState(false);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (current !== '/') return;
+    const update = () => setPastTop(window.scrollY > 24);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, [current]);
 
   useEffect(() => {
     if (!open) return;
@@ -37,7 +46,7 @@ export function PosterTopbar({ current }: { current: '/' | '/account' | '/schedu
   }, [open]);
 
   return (
-    <header className="poster-topbar" ref={header}>
+    <header className="poster-topbar" ref={header} data-over-cover={current === '/' && !pastTop && !open}>
       <button ref={toggle} type="button" className="poster-toggle" aria-controls="poster-links"
         aria-expanded={open} onClick={() => setOpen(value => !value)}>
         Меню <span aria-hidden="true" />
