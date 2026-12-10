@@ -61,6 +61,39 @@ class RegistrationFlowTest(unittest.TestCase):
             with error:
                 return error.code, json.load(error), error.headers
 
+    def test_activity_capacity_is_private(self):
+        path = "/api/admin/schedule"
+        self.assertEqual(self.call(path)[0], 401)
+        self.signup("visitor@example.com", "Посетитель")
+        self.assertEqual(self.call(path)[0], 403)
+
+        organizer = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        csrf = self.signup("lead@example.com", "Главный организатор", organizer)
+        initial = self.call(path, opener=organizer)[1]
+        self.assertTrue(all(event["capacity"] is None for event in initial["events"]))
+        data = {"revision": initial["revision"], "events": [
+            {"title": "Лекция", "capacity": 24},
+            {"title": "Настолки"},
+        ]}
+        self.assertEqual(self.call(path, "PUT", data, opener=organizer)[0], 403)
+        for capacity in (-1, 1.5, True, 2**53):
+            data["events"][0]["capacity"] = capacity
+            self.assertEqual(self.call(path, "PUT", data, csrf, opener=organizer)[0], 422)
+        data["events"][0]["capacity"] = 24
+        self.assertEqual(self.call(path, "PUT", data, csrf, opener=organizer)[0], 200)
+
+        saved = self.call(path, opener=organizer)[1]
+        self.assertEqual([event["capacity"] for event in saved["events"]], [24, None])
+        public = self.call("/api/schedule")[1]["events"]
+        self.assertEqual([event["title"] for event in public], ["Лекция", "Настолки"])
+        self.assertTrue(all("capacity" not in event for event in public))
+
+        saved["events"][0]["capacity"] = None
+        saved["events"][1]["capacity"] = 0
+        self.assertEqual(self.call(path, "PUT", saved, csrf, opener=organizer)[0], 200)
+        saved = self.call(path, opener=organizer)[1]
+        self.assertEqual([event["capacity"] for event in saved["events"]], [None, 0])
+
     def test_account_and_event_registration(self):
         self.assertEqual(self.call("/api/auth/me")[0], 401)
         status, created, headers = self.call("/api/auth/register", "POST", {"name": "Тестовый Участник", "email": "check@example.com", "password": "correct horse battery staple"})

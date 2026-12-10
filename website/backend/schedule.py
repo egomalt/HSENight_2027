@@ -29,6 +29,7 @@ class EventEdit(BaseModel):
     location: str = Field(default="", max_length=120)
     start: str = Field(default="", max_length=16)
     end: str = Field(default="", max_length=16)
+    capacity: int | None = Field(default=None, strict=True, ge=0, le=2**53 - 1)
 
 
 class RoomSettings(BaseModel):
@@ -62,7 +63,7 @@ def editor_payload(revision, data):
                 location = f'{event["building"]} / {location}'
         events.append({
             "id": event["id"], "title": event["title"], "location": location,
-            "start": event["start"], "end": event["end"],
+            "start": event["start"], "end": event["end"], "capacity": event.get("capacity"),
         })
     return {"revision": revision, "events": events, "rooms": data["rooms"], "roomSettings": data["roomSettings"]}
 
@@ -93,11 +94,17 @@ def visible_room(location, settings):
     return location
 
 
+def public_event(event, room):
+    fields = ("id", "title", "kind", "start", "end", "building")
+    return {key: event[key] for key in fields} | {"room": room}
+
+
 def public_schedule():
     with closing(connect()) as db:
         revision, data = read_schedule(db)
     if revision == 0:
-        return {key: data[key] for key in ("demo", "timezone", "buildings", "events")}
+        events = [public_event(event, event["room"]) for event in data["events"]]
+        return {"demo": True, "timezone": data["timezone"], "buildings": data["buildings"], "events": events}
 
     events = []
     first_building = data["buildings"][0]
@@ -106,7 +113,7 @@ def public_schedule():
         if event["building"] == first_building:
             room = visible_room(room, data["roomSettings"])
         if room is not None:
-            events.append({key: value for key, value in event.items() if key != "location"} | {"room": room})
+            events.append(public_event(event, room))
     return {"demo": False, "timezone": data["timezone"], "buildings": data["buildings"], "events": events}
 
 
@@ -155,6 +162,7 @@ def publish_schedule(body: ScheduleEdit):
                 "id": event_id, "title": title, "kind": previous.get("kind", ""),
                 "start": start or "", "end": end or "", "building": building,
                 "room": room, "location": location,
+                "capacity": item.capacity if "capacity" in item.model_fields_set else previous.get("capacity"),
             })
 
         data = {
