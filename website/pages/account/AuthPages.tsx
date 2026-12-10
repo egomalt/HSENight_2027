@@ -1,16 +1,23 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { SiteFooter } from '../../components/SiteFooter';
+import { ActivitiesPanel } from './ActivitiesPage';
 import { api, type AccountState, type ActionResult } from '../../account/api';
 import '../../account.css';
 import './admin-login.css';
 
-function AuthLayout({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+function AuthLayout({ title, lead, children, after }: { title: string; lead?: string; children: ReactNode; after?: ReactNode }) {
   return (
     <>
       <main className="account-page">
-        <h1>{title}</h1>
-        {lead && <p>{lead}</p>}
-        {children}
+        <div className="account-layout">
+          <header className="account-intro">
+            <p className="account-date">20–21 февраля 2027</p>
+            <h1>{title}</h1>
+            {lead && <p className="account-lead">{lead}</p>}
+          </header>
+          <div className="account-panel">{children}</div>
+        </div>
+        {after}
       </main>
       <SiteFooter />
     </>
@@ -28,32 +35,33 @@ function DevLink({ href, label }: { href?: string | null; label: string }) {
 export function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<ActionResult | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
+    const data = new FormData(event.currentTarget);
     const password = String(data.get('password'));
-    if (password !== data.get('passwordAgain')) { setError('Пароли не совпадают'); return; }
+    if (password !== data.get('passwordAgain')) { setError('Пароли не совпадают.'); return; }
     setBusy(true); setError('');
     try {
-      setDone(await api<ActionResult>('/auth/register', 'POST', { name: data.get('name'), email: data.get('email'), password }));
-      form.reset();
-    } catch (reason) { setError((reason as Error).message); }
-    finally { setBusy(false); }
+      await api<ActionResult>('/auth/register-username', 'POST', { name: data.get('name'), username: data.get('username'), password });
+      window.location.assign('/account/profile');
+    } catch (reason) { setError((reason as Error).message); setBusy(false); }
   }
 
-  return <AuthLayout title="Регистрация" lead="Создай аккаунт и подтверди почту, чтобы подать заявку на Ночь Солянки.">
-    {done ? <div className="account-result"><Message text={done.message} /><DevLink href={done.debug_link} label="Подтвердить почту" /><a href="/account/profile">Открыть кабинет</a></div> : <form className="account-form" onSubmit={submit}>
+  return <AuthLayout title="Регистрация" lead="Создай аккаунт, чтобы подать заявку и после одобрения записаться на активности.">
+    <form className="account-form" onSubmit={submit}>
       <label>Как к тебе обращаться<input name="name" autoComplete="name" minLength={2} maxLength={80} required placeholder="Имя и фамилия" /></label>
-      <label>Почта<input name="email" type="email" autoComplete="email" required placeholder="name@example.com" /></label>
+      <label>Логин
+        <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+          pattern="[A-Za-z0-9_]{3,24}" minLength={3} maxLength={24} aria-describedby="account-username-hint" required placeholder="например, solyanka_27" />
+        <small id="account-username-hint">3–24 латинские буквы, цифры или подчёркивания.</small>
+      </label>
       <label>Пароль<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required placeholder="От 12 символов" /></label>
-      <label>Повтори пароль<input name="passwordAgain" type="password" autoComplete="new-password" minLength={12} required placeholder="Тот же пароль" /></label>
+      <label>Повтори пароль<input name="passwordAgain" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       {error && <Message text={error} error />}
-      <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Создаём аккаунт…' : 'Создать аккаунт ↗'}</button>
+      <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Создаём аккаунт…' : 'Создать аккаунт'}</button>
       <p className="account-footnote">Уже есть аккаунт? <a href="/login">Войти</a></p>
-    </form>}
+    </form>
   </AuthLayout>;
 }
 
@@ -76,15 +84,15 @@ export function LoginPage() {
 
   const form = (
     <form className="account-form" onSubmit={submit}>
-      <label>{adminLogin ? 'Почта или логин' : 'Почта'}
-        <input name="email" type={adminLogin ? 'text' : 'email'} autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder={adminLogin ? 'Введи почту или логин' : 'name@example.com'} />
+      <label>{adminLogin ? 'Почта или логин' : 'Логин'}
+        <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder={adminLogin ? 'Введи почту или логин' : 'Твой логин'} />
       </label>
       <label>Пароль<input name="password" type="password" autoComplete="current-password" required placeholder={adminLogin ? 'Введи пароль' : 'Твой пароль'} /></label>
       {error && <Message text={error} error />}
       <button className="account-submit" type="submit" disabled={busy}>
         {busy ? 'Входим…' : 'Войти'} <span aria-hidden="true">↗</span>
       </button>
-      {!adminLogin && <p className="account-footnote"><a href="/forgot-password">Забыл пароль?</a></p>}
+      {!adminLogin && <p className="account-footnote">Впервые здесь? <a href="/register">Создать аккаунт</a></p>}
     </form>
   );
 
@@ -114,6 +122,9 @@ export function AccountPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [debugLink, setDebugLink] = useState<string | null>(null);
+  const cancelDialog = useRef<HTMLDialogElement>(null);
+  const keepParticipation = useRef<HTMLButtonElement>(null);
+  const ticket = useRef<HTMLDivElement>(null);
 
   async function refresh() {
     try { setState(await api<AccountState>('/auth/me')); }
@@ -130,37 +141,57 @@ export function AccountPage() {
       setMessage(result.message);
       setDebugLink(result.debug_link ?? null);
       if (path === '/auth/logout') { window.location.assign('/login'); return; }
+      if (path === '/registration') cancelDialog.current?.close();
       await refresh();
+      if (path === '/registration') ticket.current?.focus();
     } catch (reason) { setError((reason as Error).message); }
     finally { setBusy(false); }
   }
 
-  return <AuthLayout title="Личный кабинет">
+  const approved = state?.registration?.status === 'confirmed';
+  return <AuthLayout title="Личный кабинет" after={approved ? <ActivitiesPanel embedded /> : null}>
     {loading ? <Message text="Загружаем аккаунт…" /> : !state ? (
       <div className="account-actions">
-        <a href="/login">Войти</a>
-        <form action="/register"><button type="submit">Зарегистрироваться</button></form>
+        <a className="account-submit as-link" href="/login">Войти</a>
+        <a href="/register">Создать аккаунт</a>
       </div>
     ) : <div className="account-dashboard">
-      <div className="account-person"><h2>{state.user.name}</h2><p>{state.user.email}</p></div>
-      <div className="account-ticket">
-        <span>НОЧЬ СОЛЯНКИ · 20—21.02.2027</span>
+      <div className="account-person"><h2>{state.user.name}</h2><p>{state.user.username ?? state.user.email}</p></div>
+      <div className="account-ticket" ref={ticket} tabIndex={-1}>
+        <span>Статус заявки</span>
         <strong>{profileStatus(state)}</strong>
       </div>
       {error && <Message text={error} error />}{message && <Message text={message} />}
       <DevLink href={debugLink} label="Открыть письмо подтверждения" />
       <div className="account-actions">
-        {!state.user.email_verified && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification', 'POST')}>Отправить письмо ещё раз ↗</button>}
-        {state.user.email_verified && <a href="/account">{state.application_decision ? 'Открыть заявку' : 'Подать заявку'}</a>}
-        {state.registration?.status === 'confirmed' && <button type="button" disabled={busy} onClick={() => act('/registration', 'DELETE')}>Отменить участие</button>}
+        {!state.can_apply && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification', 'POST')}>Отправить письмо ещё раз ↗</button>}
+        {state.can_apply && <a href="/account">{state.application_decision ? 'Открыть заявку' : 'Подать заявку'}</a>}
+        {state.registration?.status === 'confirmed' && <a href="#activities">К активностям ↓</a>}
+        {approved && <button type="button" disabled={busy} onClick={() => {
+          setError('');
+          cancelDialog.current?.showModal();
+          keepParticipation.current?.focus();
+        }}>Отменить участие</button>}
         <button type="button" className="account-quiet" disabled={busy} onClick={() => act('/auth/logout', 'POST')}>Выйти из аккаунта</button>
       </div>
+      <dialog className="account-cancel-dialog" ref={cancelDialog} aria-labelledby="account-cancel-title"
+        aria-describedby="account-cancel-description" onCancel={event => { if (busy) event.preventDefault(); }}>
+        <h2 id="account-cancel-title">Отменить участие в Ночи?</h2>
+        <p id="account-cancel-description">Твоё место на Ночи и записи на активности освободятся. Чтобы восстановить участие, нужно будет обратиться к организаторам.</p>
+        {error && <Message text={error} error />}
+        <div className="account-actions">
+          <button type="button" ref={keepParticipation} className="account-submit" disabled={busy}
+            onClick={() => cancelDialog.current?.close()}>Продолжить участие</button>
+          <button type="button" className="account-cancel-confirm" disabled={busy}
+            onClick={() => void act('/registration', 'DELETE')}>{busy ? 'Отменяем…' : 'Да, отменить участие'}</button>
+        </div>
+      </dialog>
     </div>}
   </AuthLayout>;
 }
 
 function profileStatus(state: AccountState) {
-  if (!state.user.email_verified) return 'Подтверди почту, чтобы подать заявку.';
+  if (!state.can_apply) return 'Подтверди почту, чтобы подать заявку.';
   if (state.application_details_required) return 'Заполни данные о себе заново. Эссе сохранено.';
   if (state.application_decision === 'pending') return 'Заявка на рассмотрении.';
   if (state.application_decision === 'rejected') return 'Заявка отклонена.';

@@ -500,6 +500,7 @@ function updateRow(row) {
 
 function addRow(event = {}, after = null) {
   const row = eventTemplate.content.firstElementChild.cloneNode(true);
+  row.querySelector('[name="capacity"]').addEventListener('invalid', () => editRow(row, true));
   if (event.id) row.dataset.eventId = event.id;
   for (const input of row.querySelectorAll('input')) {
     const value = event[input.name] ?? '';
@@ -640,14 +641,15 @@ editor.addEventListener('submit', async event => {
   if (publish.disabled) return;
   const { events, rooms: scheduleRooms, roomSettings: savedSettings } = JSON.parse(snapshot());
   const invalid = events.findIndex(item =>
-    !item.title || Boolean(item.start || item.end) && (!item.start || !item.end || item.start >= item.end));
+    !item.title || Boolean(item.start || item.end) && (!item.start || !item.end || item.start >= item.end)
+    || item.capacity !== '' && (!Number.isSafeInteger(Number(item.capacity)) || Number(item.capacity) < 0));
   if (invalid !== -1) {
     location.hash = 'schedule';
     showSection();
     const row = eventRows()[invalid];
     editRow(row, true);
     row.scrollIntoView({ block: 'center' });
-    scheduleStatus.textContent = 'Проверь название и время события №' + (invalid + 1) + '.';
+    scheduleStatus.textContent = 'Проверь название, время и количество мест у события №' + (invalid + 1) + '.';
     return;
   }
   busy = true;
@@ -658,7 +660,10 @@ editor.addEventListener('submit', async event => {
     const response = await api('/api/admin/schedule', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ revision, events, rooms: scheduleRooms, roomSettings: savedSettings }),
+      body: JSON.stringify({
+        revision, rooms: scheduleRooms, roomSettings: savedSettings,
+        events: events.map(item => ({ ...item, capacity: item.capacity === '' ? null : Number(item.capacity) })),
+      }),
     });
     revision = response.revision;
     rooms = response.rooms;

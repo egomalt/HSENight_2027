@@ -22,6 +22,8 @@ from .storage import connect, init_db
 router = APIRouter(prefix="/api", tags=["accounts"])
 SESSION_COOKIE = "solyanka_session"
 LOCAL_ADMIN_EMAIL = "admin@localhost.test"
+INTERNAL_EMAIL_SUFFIX = "@account.solyanka.invalid"
+USERNAME_PATTERN = re.compile(r"[a-z0-9_]{3,24}", re.ASCII)
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 SESSION_SECONDS = 7 * 24 * 60 * 60
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
@@ -187,8 +189,9 @@ def current_user(request: Request) -> sqlite3.Row:
         raise HTTPException(401, "Войдите в аккаунт")
     with connect() as db:
         row = db.execute(
-            "SELECT u.id, u.name, u.email, u.email_verified, s.csrf_token FROM sessions s "
+            "SELECT u.id, u.name, u.email, u.email_verified, s.csrf_token, l.username FROM sessions s "
             "JOIN users u ON u.id = s.user_id LEFT JOIN account_blocks b ON b.user_id = u.id "
+            "LEFT JOIN account_logins l ON l.user_id = u.id "
             "WHERE s.token_hash = ? AND s.expires_at > ? AND b.user_id IS NULL",
             (digest(token), int(time.time())),
         ).fetchone()
@@ -204,6 +207,10 @@ def check_csrf(request: Request, user: sqlite3.Row) -> None:
         raise HTTPException(403, "Обновите страницу и повторите действие")
 
 
+def can_apply(user):
+    return bool(user["username"] or user["email_verified"])
+
+
 def account_payload(db: sqlite3.Connection, user: sqlite3.Row) -> dict:
     application = db.execute(
         "SELECT coalesce(d.decision, 'pending') AS decision, a.given_name = '' AS details_required FROM applications a "
@@ -215,7 +222,9 @@ def account_payload(db: sqlite3.Connection, user: sqlite3.Row) -> dict:
         (user["id"],),
     ).fetchone() if application and application["decision"] == "approved" else None
     return {
-        "user": {"name": user["name"], "email": user["email"], "email_verified": bool(user["email_verified"])},
+        "user": {"name": user["name"], "email": None if user["username"] else user["email"],
+                 "username": user["username"], "email_verified": bool(user["email_verified"])},
+        "can_apply": can_apply(user),
         "registration": dict(registration) if registration else None,
         "application_decision": application["decision"] if application else None,
         "application_details_required": bool(application and application["details_required"]),
@@ -229,9 +238,15 @@ class RegisterBody(BaseModel):
     password: str = Field(min_length=12, max_length=128)
 
 
+class UsernameRegistration(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    username: str = Field(min_length=3, max_length=24)
+    password: str = Field(min_length=12, max_length=128)
+
+
 class LoginBody(BaseModel):
-    email: str
-    password: str
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(max_length=128)
 
 
 class EmailBody(BaseModel):
@@ -251,7 +266,7 @@ def register(body: RegisterBody, request: Request, response: Response):
     check_origin(request)
     mail_ready()
     email = normalized_email(body.email)
-    if email == LOCAL_ADMIN_EMAIL:
+    if email == LOCAL_ADMIN_EMAIL or email.endswith(INTERNAL_EMAIL_SUFFIX):
         raise HTTPException(422, "Этот адрес зарезервирован.")
     name = normalized_name(body.name)
     limit_request(request, "signup", 10, 3600, email)
@@ -273,17 +288,49 @@ def register(body: RegisterBody, request: Request, response: Response):
         return {"message": "Аккаунт создан, но письмо пока не отправлено. Войдите в кабинет и запросите его повторно", "debug_link": None}
 
 
+@router.post("/auth/register-username", status_code=201)
+def register_username(body: UsernameRegistration, request: Request, response: Response):
+    check_origin(request)
+    username = body.username.strip().lower()
+    if not USERNAME_PATTERN.fullmatch(username) or username in {"admin", "administrator"}:
+        raise HTTPException(422, "Выбери логин из 3–24 латинских букв, цифр или знаков подчёркивания.")
+    name = normalized_name(body.name)
+    limit_request(request, "signup", 10, 3600, username)
+    password = password_hash(body.password)
+    internal_email = secrets.token_hex(16) + INTERNAL_EMAIL_SUFFIX
+    with connect() as db:
+        cursor = db.execute(
+            "INSERT INTO users(name, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
+            (name, internal_email, password, now_text()),
+        )
+        user_id = cursor.lastrowid
+        try:
+            db.execute("INSERT INTO account_logins (user_id, username) VALUES (?, ?)", (user_id, username))
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, "Этот логин уже занят.") from None
+        create_session(db, response, user_id)
+    return {"message": "Аккаунт создан."}
+
+
 @router.post("/auth/login")
 def login(body: LoginBody, request: Request, response: Response):
     check_origin(request)
-    email = LOCAL_ADMIN_EMAIL if body.email.strip().casefold() == "admin" else normalized_email(body.email)
-    if email == LOCAL_ADMIN_EMAIL and not local_admin_available(request):
-        raise HTTPException(401, "Неверная почта или пароль")
-    limit_request(request, "login", 30, 600, email)
+    identity = body.email.strip().casefold()
+    if identity == "admin":
+        identity = LOCAL_ADMIN_EMAIL
+    if identity.endswith(INTERNAL_EMAIL_SUFFIX) or (identity == LOCAL_ADMIN_EMAIL and not local_admin_available(request)):
+        raise HTTPException(401, "Неверный логин или пароль")
+    limit_request(request, "login", 30, 600, identity)
     with connect() as db:
-        user = db.execute("SELECT id, password_hash FROM users WHERE email = ?", (email,)).fetchone()
+        if "@" in identity:
+            user = db.execute("SELECT id, password_hash FROM users WHERE email = ?", (identity,)).fetchone()
+        else:
+            user = db.execute(
+                "SELECT u.id, u.password_hash FROM account_logins l JOIN users u ON u.id = l.user_id WHERE l.username = ?",
+                (identity,),
+            ).fetchone()
         if not password_matches(body.password, user["password_hash"] if user else DUMMY_PASSWORD_HASH) or not user:
-            raise HTTPException(401, "Неверная почта или пароль")
+            raise HTTPException(401, "Неверный логин или пароль")
         create_session(db, response, user["id"])
     return {"message": "Вход выполнен"}
 
@@ -310,6 +357,8 @@ def resend_verification(request: Request):
     user = current_user(request)
     check_csrf(request, user)
     mail_ready()
+    if user["username"]:
+        raise HTTPException(409, "К аккаунту не привязана почта.")
     if user["email_verified"]:
         raise HTTPException(409, "Почта уже подтверждена")
     limit_request(request, "resend", 5, 3600, user["email"])
@@ -344,7 +393,7 @@ def forgot_password(body: EmailBody, request: Request):
             "SELECT u.id FROM users u LEFT JOIN account_blocks b ON b.user_id = u.id "
             "WHERE u.email = ? AND b.user_id IS NULL", (email,),
         ).fetchone()
-        token = issue_email_token(db, user["id"], "reset") if user and email != LOCAL_ADMIN_EMAIL else None
+        token = issue_email_token(db, user["id"], "reset") if user and email != LOCAL_ADMIN_EMAIL and not email.endswith(INTERNAL_EMAIL_SUFFIX) else None
     debug_link = deliver_email(email, "reset", link_for(request, "reset", token)) if token else None
     return {"message": "Если аккаунт существует, письмо для восстановления отправлено", "debug_link": debug_link}
 
@@ -367,7 +416,7 @@ def reset_password(body: ResetBody, request: Request):
 def event_register(request: Request):
     user = current_user(request)
     check_csrf(request, user)
-    if not user["email_verified"]:
+    if not can_apply(user):
         raise HTTPException(403, "Сначала подтвердите почту")
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")

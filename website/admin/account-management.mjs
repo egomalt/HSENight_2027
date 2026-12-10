@@ -48,7 +48,7 @@ let pendingAction;
 let writing = false;
 
 function accountTitle(account) {
-  return account.name || account.email;
+  return account.name || account.username || account.email;
 }
 
 function participationLabel(account) {
@@ -69,16 +69,16 @@ function logEntries(entries, showTarget) {
 function accountRow(account) {
   const row = node('article', '', 'account-management-row');
   const identity = node('div', '', 'account-management-identity');
-  identity.append(node('h2', accountTitle(account)), node('p', account.email));
+  identity.append(node('h2', accountTitle(account)), node('p', account.username ?? account.email));
   const labels = node('div', '', 'account-management-labels');
   if (account.protected) labels.append(node('span', 'Защищён', 'badge'));
   if (account.blocked_at) labels.append(node('span', 'Вход заблокирован', 'badge conflict'));
-  if (!account.email_verified) labels.append(node('span', 'Почта не подтверждена', 'badge reviewed'));
+  if (!account.username && !account.email_verified) labels.append(node('span', 'Почта не подтверждена', 'badge reviewed'));
   labels.append(node('span', participationLabel(account), account.registration_status === 'confirmed' ? 'badge free' : 'badge reviewed'));
 
   const button = node('button', 'Открыть');
   button.type = 'button';
-  button.setAttribute('aria-label', 'Открыть аккаунт ' + account.email);
+  button.setAttribute('aria-label', 'Открыть аккаунт ' + (account.username ?? account.email));
   button.onclick = () => openAccount(account.id);
   row.append(identity, labels, button);
   return row;
@@ -122,8 +122,8 @@ function renderDetails(account, history) {
   $('#account-details-title').textContent = accountTitle(account);
   const fields = node('dl', '', 'account-detail-fields');
   const values = [
-    ['Почта', account.email],
-    ['Подтверждение почты', account.email_verified ? 'Подтверждена' : 'Ожидает подтверждения'],
+    account.username ? ['Логин', account.username] : ['Почта', account.email],
+    ...(!account.username ? [['Подтверждение почты', account.email_verified ? 'Подтверждена' : 'Ожидает подтверждения']] : []),
     ['Создан', date.format(new Date(account.created_at)) + ' МСК'],
     ['Вход в аккаунт', account.blocked_at ? 'Заблокирован ' + date.format(new Date(account.blocked_at)) + ' МСК' : 'Открыт'],
     ['Активные входы', String(account.active_sessions)],
@@ -143,7 +143,7 @@ function renderDetails(account, history) {
     links.append(applications);
     if (account.registration_status) {
       const person = node('a', 'Найти в списке на Ночь');
-      person.href = '#people?' + new URLSearchParams({ q: account.email, presence: account.registration_status === 'cancelled' ? 'cancelled' : 'active' });
+      person.href = '#people?' + new URLSearchParams({ q: account.username ?? account.email, presence: account.registration_status === 'cancelled' ? 'cancelled' : 'active' });
       links.append(person);
     }
     content.push(links);
@@ -197,7 +197,7 @@ function confirmAction(account, action) {
   const [title, description] = actions[action];
   actionForm.reset();
   $('#account-action-title').textContent = title;
-  $('#account-action-description').textContent = account.email + '. ' + description;
+  $('#account-action-description').textContent = (account.username ?? account.email) + '. ' + description;
   $('#account-action-reason-label').hidden = action !== 'block';
   confirmation.required = action === 'delete_account';
   $('#account-action-confirmation-label').hidden = !confirmation.required;

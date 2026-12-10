@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, StrictBool
 
-from .accounts import check_csrf, current_user, now_text, require_active_account
+from .accounts import can_apply, check_csrf, current_user, now_text, require_active_account
 from .admin_access import require_lead
 from .storage import connect
 
@@ -63,7 +63,7 @@ class PersonalDetails(BaseModel):
 
 def verify_applicant(request, user):
     check_csrf(request, user)
-    if not user["email_verified"]:
+    if not can_apply(user):
         raise HTTPException(403, "Подтверди почту перед сохранением данных заявки.")
 
 
@@ -134,7 +134,7 @@ def submission_filename(request):
 @router.post("/application", status_code=201)
 async def submit_application(request: Request, user=Depends(current_user)):
     check_csrf(request, user)
-    if not user["email_verified"]:
+    if not can_apply(user):
         raise HTTPException(403, "Подтверди почту перед отправкой заявки.")
     filename = submission_filename(request)
     essay = bytearray()
@@ -167,9 +167,10 @@ async def submit_application(request: Request, user=Depends(current_user)):
 
 REVIEW_QUERY = f"""
     SELECT a.id, {DETAIL_COLUMNS}, reviewed, coalesce(d.decision, 'pending') AS decision,
-           a.given_name = '' AS details_required, u.name AS account_name, u.email, u.id AS user_id,
+           a.given_name = '' AS details_required, u.name AS account_name, CASE WHEN l.username IS NULL THEN u.email END AS email, l.username, u.id AS user_id,
            CASE WHEN d.decision = 'approved' THEN r.status END AS participation
     FROM applications a JOIN users u ON u.id = a.user_id
+    LEFT JOIN account_logins l ON l.user_id = u.id
     LEFT JOIN application_decisions d ON d.application_id = a.id
     LEFT JOIN event_registrations r ON r.user_id = u.id
 """
@@ -191,7 +192,7 @@ def list_applications(
         filters.append("a.given_name != '' AND coalesce(d.decision, 'pending') = ?")
         params.append(decision)
     for _ in words:
-        filters.append("instr(casefold(family_name || ' ' || given_name || ' ' || patronymic || ' ' || telegram || ' ' || u.email || ' ' || u.name), ?) > 0")
+        filters.append("instr(casefold(family_name || ' ' || given_name || ' ' || patronymic || ' ' || telegram || ' ' || coalesce(l.username, u.email) || ' ' || u.name), ?) > 0")
     with closing(connect()) as db:
         db.create_function("casefold", 1, str.casefold)
         rows = db.execute(
@@ -242,8 +243,9 @@ def decide_application(application_id: UUID, body: DecisionEdit, actor=Depends(r
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
-            "SELECT a.user_id, a.given_name, a.submitted_at, u.email_verified, b.blocked_at, coalesce(d.decision, 'pending') AS decision "
+            "SELECT a.user_id, a.given_name, a.submitted_at, u.email_verified, l.username, b.blocked_at, coalesce(d.decision, 'pending') AS decision "
             "FROM applications a JOIN users u ON u.id = a.user_id "
+            "LEFT JOIN account_logins l ON l.user_id = u.id "
             "LEFT JOIN account_blocks b ON b.user_id = u.id "
             "LEFT JOIN application_decisions d ON d.application_id = a.id WHERE a.id = ?",
             (str(application_id),),
@@ -257,8 +259,8 @@ def decide_application(application_id: UUID, body: DecisionEdit, actor=Depends(r
             raise HTTPException(409, "Дождись, пока участник заново заполнит данные.")
         if body.decision == row["decision"]:
             return {"decision": body.decision}
-        if body.decision == "approved" and (not row["email_verified"] or row["blocked_at"]):
-            raise HTTPException(409, "Для одобрения нужна подтверждённая почта и открытый вход в аккаунт.")
+        if body.decision == "approved" and (not can_apply(row) or row["blocked_at"]):
+            raise HTTPException(409, "Для одобрения аккаунт должен быть активен, а привязанная почта подтверждена.")
 
         now = now_text()
         if body.decision == "pending":

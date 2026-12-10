@@ -8,15 +8,12 @@ const links = [
   ['/account/profile', 'Кабинет'],
 ] as const;
 
-export function SiteHeader({ route, plain = false }: { route: string; plain?: boolean }) {
+export function SiteHeader({ route }: { route: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const navigation = links.map(([href, label]) => (
     <a key={href} href={previewHref(href)} aria-current={route === href ? 'page' : undefined}>{label}</a>
   ));
 
-  if (plain) {
-    return <header className="account-header"><nav aria-label="Основное меню">{navigation}</nav></header>;
-  }
   return (
     <header className="site-header">
       <a className="brand" href={previewHref('/')} aria-label="26PM — на главную">26PM<span className="brand-dot">.</span></a>

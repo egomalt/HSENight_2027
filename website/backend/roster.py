@@ -16,9 +16,10 @@ TeamRole = Literal["", "organizer", "duty", "volunteer", "speaker", "guest", "ot
 ROSTER = """
     SELECT p.id, p.user_id, p.team_role, p.assignment, p.arrived_at, p.revision,
            coalesce(nullif(p.name, ''), nullif(trim(a.family_name || ' ' || a.given_name || ' ' || a.patronymic), ''), u.name) AS name,
-           coalesce(nullif(p.contact, ''), nullif(a.telegram, ''), u.email, '') AS contact,
-           u.email AS account_email, a.id AS application_id, r.status AS participation
+           coalesce(nullif(p.contact, ''), nullif(a.telegram, ''), CASE WHEN l.username IS NULL THEN u.email END, '') AS contact,
+           CASE WHEN l.username IS NULL THEN u.email END AS account_email, l.username AS account_username, a.id AS application_id, r.status AS participation
     FROM night_people p LEFT JOIN users u ON u.id = p.user_id
+    LEFT JOIN account_logins l ON l.user_id = u.id
     LEFT JOIN applications a ON a.user_id = p.user_id
     LEFT JOIN application_decisions d ON d.application_id = a.id
     LEFT JOIN event_registrations r ON r.user_id = p.user_id AND d.decision = 'approved'
@@ -46,7 +47,7 @@ def people(q: str = Query("", max_length=100), role: str = Query("", max_length=
         conditions.append("team_role = ?")
         params.append(role)
     for term in q.casefold().split():
-        conditions.append("instr(casefold(name || ' ' || contact || ' ' || assignment || ' ' || coalesce(account_email, '')), ?) > 0")
+        conditions.append("instr(casefold(name || ' ' || contact || ' ' || assignment || ' ' || coalesce(account_username, account_email, '')), ?) > 0")
         params.append(term)
     with closing(connect()) as db:
         db.create_function("casefold", 1, str.casefold)
@@ -86,12 +87,16 @@ def current_person(db, person_id, revision):
     return row
 
 
-def linked_user(db, email):
-    if not email.strip():
+def linked_user(db, identity):
+    identity = identity.strip().casefold()
+    if not identity:
         return None
-    account = db.execute("SELECT id FROM users WHERE email = ?", (email.strip().casefold(),)).fetchone()
+    account = db.execute(
+        "SELECT u.id FROM users u LEFT JOIN account_logins l ON l.user_id = u.id "
+        "WHERE coalesce(l.username, u.email) = ?", (identity,),
+    ).fetchone()
     if not account:
-        raise HTTPException(422, "Аккаунт с такой почтой не найден. Для человека без аккаунта оставь поле пустым.")
+        raise HTTPException(422, "Аккаунт с таким логином или почтой не найден. Для человека без аккаунта оставь поле пустым.")
     return account["id"]
 
 
@@ -104,7 +109,7 @@ def add_person(body: NewPerson):
         db.execute("BEGIN IMMEDIATE")
         user_id = linked_user(db, body.account_email)
         if user_id and db.execute("SELECT 1 FROM night_people WHERE user_id = ?", (user_id,)).fetchone():
-            raise HTTPException(409, "Этот аккаунт уже есть в списке. Найди его по почте и измени роль в карточке.")
+            raise HTTPException(409, "Этот аккаунт уже есть в списке. Найди его по логину или почте и измени роль в карточке.")
         cursor = db.execute("INSERT INTO night_people (name, contact, assignment, team_role, user_id) VALUES (?, ?, ?, ?, ?)",
                             (*values, user_id))
         return {"id": cursor.lastrowid}
