@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SiteFooter } from '../components/SiteFooter';
+import { previewSchedule } from '../preview';
 import './schedule.css';
 
 type ScheduleEvent = {
@@ -40,7 +41,6 @@ function groupSchedule(events: ScheduleEvent[]) {
 
 const slotId = (start: number) => `slot-${start}`;
 const roomLabel = (event: ScheduleEvent) => event.room || 'Аудитория уточняется';
-const previewLive = import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'now';
 
 function EventList({ events, current }: { events: ScheduleEvent[]; current: Set<string> }) {
   return (
@@ -82,7 +82,7 @@ export function Schedule() {
 
   const { slots, unscheduled } = useMemo(() => groupSchedule(data?.events ?? []), [data]);
   const first = slots[0];
-  const previewSlot = previewLive ? slots.find(slot =>
+  const previewSlot = previewSchedule ? slots.find(slot =>
     slot.events.filter(event => Date.parse(event.end) > slot.start).length > 1,
   ) ?? first : undefined;
   const now = previewSlot?.start ?? clock;

@@ -1,3 +1,4 @@
+import { previewHref } from '../preview';
 import { useEffect, useRef, useState } from 'react';
 import './poster-topbar.css';
 
@@ -53,12 +54,12 @@ export function PosterTopbar({ current }: { current: '/' | '/account' | '/schedu
       </button>
       <nav className="poster-nav" id="poster-links" aria-label="Основная навигация" data-open={open}>
         {links.map(([href, label]) => (
-          <a key={href} href={href} aria-current={href === current ? 'page' : undefined}>
+          <a key={href} href={previewHref(href)} aria-current={href === current ? 'page' : undefined}>
             {label}
           </a>
         ))}
       </nav>
-      <a className="poster-account" href="/account" aria-label="Заявка" title="Заявка"
+      <a className="poster-account" href={previewHref('/account')} aria-label="Заявка" title="Заявка"
         aria-current={current === '/account' ? 'page' : undefined}>
         <span className="poster-account-icon" aria-hidden="true" />
       </a>

@@ -1,3 +1,4 @@
+import { previewHref } from '../preview';
 import labelLogo from '../assets/26pm-white.svg';
 import './poster-type.css';
 import './site-footer.css';
@@ -9,7 +10,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="footer-columns">
         <div className="footer-brand">
-          <a href="/" lang="en" aria-label={title}>
+          <a href={previewHref('/')} lang="en" aria-label={title}>
             <span className="liner-ink" aria-hidden="true" data-title={title}><span>{title}</span></span>
           </a>
           <p>20–21 февраля 2027</p>
@@ -17,10 +18,10 @@ export function SiteFooter() {
         <nav aria-label="Ссылки в подвале" className="footer-links">
           <h2>Информация</h2>
           <ul>
-            <li><a href="/about">О событии</a></li>
-            <li><a href="/schedule">Расписание</a></li>
-            <li><a href="/account">Подать заявку</a></li>
-            <li><a href="/help">Помощь</a></li>
+            <li><a href={previewHref('/about')}>О событии</a></li>
+            <li><a href={previewHref('/schedule')}>Расписание</a></li>
+            <li><a href={previewHref('/account')}>Подать заявку</a></li>
+            <li><a href={previewHref('/help')}>Помощь</a></li>
           </ul>
         </nav>
         <section className="footer-contacts" aria-labelledby="footer-contacts-title">

@@ -1,10 +1,30 @@
+html.schedule-theme {
+  --tobacco: var(--cookie);
+  --track-ink: var(--butter);
+  --title-ink: var(--butter);
+  --paper-ink: color-mix(in srgb, var(--butter) 83%, var(--cookie));
+  --line: color-mix(in srgb, var(--butter) 27%, var(--cookie));
+}
 .schedule-theme body {
   --bg: var(--tobacco);
   --text: var(--track-ink);
   --muted: var(--paper-ink);
-  --line: #403027;
   --violet: var(--title-ink);
 }
+.schedule-theme .poster-topbar {
+  --nav-bg: var(--cookie);
+  --nav-text: var(--butter);
+  --nav-accent: var(--butter);
+  --nav-rule: var(--line);
+}
+.schedule-theme .site-footer {
+  --violet: var(--butter);
+  background: var(--cookie);
+  color: var(--paper-ink);
+}
+.schedule-theme .site-footer,
+.schedule-theme .footer-credit { border-color: var(--line); }
+.schedule-theme .site-footer :is(a, h2, strong) { color: var(--butter); }
 
 .schedule-page {
   width: 100%;

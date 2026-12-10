@@ -7,6 +7,7 @@ import { Schedule } from './pages/Schedule';
 import { SiteFooter } from './components/SiteFooter';
 import { Help } from './pages/Help';
 import { About } from './pages/About';
+import { previewPalette } from './preview';
 import { siteYellow } from './theme';
 import { ApplicationPage } from './pages/account/ApplicationPage';
 import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
@@ -47,12 +48,22 @@ document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
 const isHome = !AccountScreen && !isApplication && !['/game', '/schedule', '/about', '/help'].includes(route);
+const homePalette = isHome ? (previewPalette ?? 'pumpkin') : null;
 document.documentElement.classList.toggle('poster-home', isHome);
+document.documentElement.classList.toggle('poster-butter', homePalette === 'butter' || homePalette === 'pumpkin' || homePalette === 'cocoa' || homePalette === 'aubergine');
+document.documentElement.classList.toggle('poster-pumpkin', homePalette === 'pumpkin');
+document.documentElement.classList.toggle('poster-cocoa', homePalette === 'cocoa');
+document.documentElement.classList.toggle('poster-heat', homePalette === 'heat');
+document.documentElement.classList.toggle('poster-amethyst', homePalette === 'amethyst');
+document.documentElement.classList.toggle('poster-forest', homePalette === 'forest');
+document.documentElement.classList.toggle('poster-coastal', homePalette === 'coastal');
+document.documentElement.classList.toggle('poster-aubergine', homePalette === 'aubergine');
 document.documentElement.classList.toggle('application-theme', isApplication);
 document.documentElement.classList.toggle('schedule-theme', route === '/schedule');
 document.documentElement.classList.toggle('help-theme', route === '/help');
 if (isHome) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#160f0b');
+  const paletteColors = { butter: '#f2e6b3', pumpkin: '#1b100b', cocoa: '#ffe4b5', aubergine: '#5b2a86', heat: '#0b0a0f', amethyst: '#22153c', forest: '#003e1f', coastal: '#0f3b59' };
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', homePalette ? paletteColors[homePalette] : '#160f0b');
   const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (navigation?.type === 'reload') {
     const previousRestoration = history.scrollRestoration;
@@ -69,7 +80,7 @@ if (isHome) {
     }, { once: true });
   }
 } else if (route === '/schedule' || route === '/help') {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#160f0b');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', route === '/schedule' ? '#1b100b' : '#160f0b');
 } else if (isApplication || isAdminLogin) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
 }
