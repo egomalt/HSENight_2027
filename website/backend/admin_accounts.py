@@ -7,7 +7,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from .accounts import LOCAL_ADMIN_EMAIL, now_text
+from .accounts import LOCAL_ADMIN_EMAIL, can_apply, now_text
 from .admin_access import admin_emails, lead_emails, require_admin
 from .applications import clear_personal_details
 from .storage import connect
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/admin/accounts", dependencies=[Depends(require_a
 PAGE_SIZE = 30
 
 ACCOUNT_QUERY = """
-    SELECT u.id, u.name, u.email, u.email_verified, u.created_at,
+    SELECT u.id, u.name, u.email, u.email_verified, l.username, u.created_at,
            b.blocked_at, b.reason AS block_reason,
            CASE WHEN d.decision = 'approved' THEN r.status ELSE NULL END AS registration_status,
            CASE WHEN a.id IS NOT NULL THEN coalesce(d.decision, 'pending') ELSE NULL END AS application_decision,
@@ -24,6 +24,7 @@ ACCOUNT_QUERY = """
            CASE WHEN p.user_id IS NOT NULL OR a.given_name != '' THEN 1 ELSE 0 END AS has_personal_details,
            (SELECT count(*) FROM sessions s WHERE s.user_id = u.id AND s.expires_at > ?) AS active_sessions
     FROM users u
+    LEFT JOIN account_logins l ON l.user_id = u.id
     LEFT JOIN account_blocks b ON b.user_id = u.id
     LEFT JOIN event_registrations r ON r.user_id = u.id
     LEFT JOIN applications a ON a.user_id = u.id
@@ -38,7 +39,7 @@ AUDIT_QUERY = """
 
 
 def account_record(row, protected):
-    return {**dict(row), "protected": row["email"] in protected}
+    return {**dict(row), "email": None if row["username"] else row["email"], "protected": row["email"] in protected}
 
 
 def protected_emails(request: Request) -> set[str]:
@@ -56,10 +57,10 @@ def list_accounts(
     filters = []
     params = [int(time.time())]
     for term in q.casefold().split()[:8]:
-        filters.append("instr(casefold(u.name || ' ' || u.email || ' ' || coalesce(a.telegram, p.telegram, '')), ?) > 0")
+        filters.append("instr(casefold(u.name || ' ' || coalesce(l.username, u.email) || ' ' || coalesce(a.telegram, p.telegram, '')), ?) > 0")
         params.append(term)
     if status == "unverified":
-        filters.append("u.email_verified = 0")
+        filters.append("u.email_verified = 0 AND l.username IS NULL")
     elif status == "active":
         filters.append("b.user_id IS NULL")
     elif status == "blocked":
@@ -159,12 +160,12 @@ def moderate_account(user_id: int, body: AccountAction, request: Request, actor=
         elif action in {"cancel_registration", "restore_registration"}:
             if row["application_decision"] != "approved":
                 raise HTTPException(409, "Сначала нужно одобрить заявку во вкладке «Заявки».")
-            if action == "restore_registration" and (not row["email_verified"] or row["blocked_at"]):
-                raise HTTPException(409, "В список участников можно добавить аккаунт с подтверждённой почтой и открытым входом.")
+            if action == "restore_registration" and (not can_apply(row) or row["blocked_at"]):
+                raise HTTPException(409, "Для восстановления участия аккаунт должен быть активен, а привязанная почта подтверждена.")
             changed = update_registration(db, user_id, action, now)
         elif action == "delete_account":
-            if body.confirmation.strip().casefold() != row["email"]:
-                raise HTTPException(422, "Введи адрес почты аккаунта, чтобы подтвердить удаление.")
+            if body.confirmation.strip().casefold() != (row["username"] or row["email"]):
+                raise HTTPException(422, "Введи логин или почту аккаунта, чтобы подтвердить удаление.")
             db.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
         if not changed:

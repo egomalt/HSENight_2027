@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from website.backend.accounts import router as accounts_router
+from website.backend.activity_bookings import router as activity_bookings_router
 from website.backend.admin_accounts import router as admin_accounts_router
 from website.backend.applications import router as applications_router
 from website.backend.roster import router as roster_router
@@ -18,6 +19,7 @@ DIST = ROOT / "dist"
 app = FastAPI(title="Ночь Солянки", docs_url=None, redoc_url=None)
 init_db()
 app.include_router(accounts_router)
+app.include_router(activity_bookings_router)
 app.include_router(admin_accounts_router)
 app.include_router(applications_router)
 app.include_router(schedule_router)
@@ -67,6 +69,7 @@ def wardrobe_preview():
 @app.get("/login", include_in_schema=False)
 @app.get("/account", include_in_schema=False)
 @app.get("/account/profile", include_in_schema=False)
+@app.get("/account/activities", include_in_schema=False)
 @app.get("/verify", include_in_schema=False)
 @app.get("/forgot-password", include_in_schema=False)
 @app.get("/reset-password", include_in_schema=False)

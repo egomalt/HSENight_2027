@@ -7,7 +7,7 @@ const links = [
   ['/schedule', 'Расписание'],
 ] as const;
 
-export function PosterTopbar({ current }: { current: '/' | '/account' | '/schedule' | '/help' }) {
+export function PosterTopbar({ current }: { current?: '/' | '/account' | '/schedule' | '/help' | '/account/activities' }) {
   const [open, setOpen] = useState(false);
   const [pastTop, setPastTop] = useState(false);
   const header = useRef<HTMLElement>(null);

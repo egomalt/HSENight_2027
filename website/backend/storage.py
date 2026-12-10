@@ -36,6 +36,10 @@ def init_db() -> None:
                 email_verified INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS account_logins (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                username TEXT NOT NULL UNIQUE
+            );
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY,
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -65,6 +69,18 @@ def init_db() -> None:
                 window_start INTEGER NOT NULL,
                 attempts INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS activity_bookings (
+                user_id INTEGER NOT NULL REFERENCES event_registrations(user_id) ON DELETE CASCADE,
+                event_id TEXT NOT NULL,
+                seat INTEGER NOT NULL CHECK (seat > 0),
+                PRIMARY KEY (user_id, event_id),
+                UNIQUE (event_id, seat)
+            );
+            CREATE TRIGGER IF NOT EXISTS clear_activity_bookings_on_cancellation
+            AFTER UPDATE OF status ON event_registrations WHEN NEW.status != 'confirmed'
+            BEGIN
+                DELETE FROM activity_bookings WHERE user_id = NEW.user_id;
+            END;
             CREATE TABLE IF NOT EXISTS published_schedule (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 revision INTEGER NOT NULL,

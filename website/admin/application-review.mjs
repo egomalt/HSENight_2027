@@ -25,7 +25,7 @@ function badge(item) {
 function row(item) {
   const article = node('article', '', 'account-management-row');
   const identity = node('div', '', 'account-management-identity');
-  identity.append(node('h2', name(item)), node('p', item.email + ' · ' + date.format(new Date(item.submitted_at))));
+  identity.append(node('h2', name(item)), node('p', (item.username ?? item.email) + ' · ' + date.format(new Date(item.submitted_at))));
   const state = node('div', '', 'account-management-labels');
   state.append(badge(item));
   if (!item.reviewed) state.append(node('span', 'Новая', 'badge reviewed'));
@@ -73,7 +73,7 @@ export async function openReview(id, manageAccounts) {
     if (!dialog.open || request !== reviewVersion) return;
     const heading = node('h3', name(item));
     const details = node('dl', '', 'account-detail-fields');
-    for (const [label, value] of [['Почта', item.email], ['Telegram', item.telegram || 'Данные сброшены'], ['Подана', date.format(new Date(item.submitted_at)) + ' МСК']]) {
+    for (const [label, value] of [[item.username ? 'Логин' : 'Почта', item.username ?? item.email], ['Telegram', item.telegram || 'Данные сброшены'], ['Подана', date.format(new Date(item.submitted_at)) + ' МСК']]) {
       details.append(node('dt', label), node('dd', value));
     }
     const essay = link('Скачать ' + item.essay_name, path + '/essay');
@@ -113,7 +113,7 @@ export async function openReview(id, manageAccounts) {
     }
     const related = node('div', '', 'actions related');
     if (item.participation) related.append(link('Найти в списке на Ночь', '#people?' + new URLSearchParams({
-      q: item.email, presence: item.participation === 'cancelled' ? 'cancelled' : 'active',
+      q: item.username ?? item.email, presence: item.participation === 'cancelled' ? 'cancelled' : 'active',
     })));
     if (manageAccounts) related.append(link('Открыть аккаунт', '#accounts/' + item.user_id));
     content.replaceChildren(heading, badge(item), details, file, actions, related);

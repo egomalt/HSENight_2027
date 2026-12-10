@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from datetime import datetime
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -93,6 +94,86 @@ class RegistrationFlowTest(unittest.TestCase):
         self.assertEqual(self.call(path, "PUT", saved, csrf, opener=organizer)[0], 200)
         saved = self.call(path, opener=organizer)[1]
         self.assertEqual([event["capacity"] for event in saved["events"]], [None, 0])
+
+    def test_activity_booking_admission_and_conflicts(self):
+        cookies = lambda: urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        organizer = cookies()
+        first, second = cookies(), cookies()
+        admin_csrf = self.signup("lead@example.com", "Организатор", organizer)
+        payload = {"name": "Первый участник", "username": "Night_One", "password": "correct horse battery staple"}
+        self.assertEqual(self.call("/api/auth/register-username", "POST", payload, opener=first)[0], 201)
+        code, state, _ = self.call("/api/auth/me", opener=first)
+        self.assertEqual(code, 200)
+        self.assertTrue(state["can_apply"])
+        self.assertIsNone(state["user"]["email"])
+        self.assertFalse(state["user"]["email_verified"])
+        self.assertEqual(state["user"]["username"], "night_one")
+        self.assertEqual(self.call("/api/auth/register-username", "POST", {**payload, "username": "night_one"})[0], 409)
+        self.assertEqual(self.call("/api/auth/register-username", "POST", {**payload, "username": "admin"})[0], 422)
+        self.assertEqual(self.call("/api/auth/logout", "POST", headers={"X-CSRF-Token": state["csrf_token"]}, opener=first)[0], 200)
+        self.assertEqual(self.call("/api/auth/login", "POST", {"email": "nIgHt_OnE", "password": payload["password"]}, opener=first)[0], 200)
+        first_csrf = {"X-CSRF-Token": self.call("/api/auth/me", opener=first)[1]["csrf_token"]}
+        second_csrf = self.signup("second@example.com", "Второй участник", second)
+        signup = "/api/activities"
+        schedule = "/api/admin/schedule"
+
+        self.assertEqual(self.call(signup)[0], 401)
+        self.assertEqual(self.call(signup, opener=first)[0], 403)
+
+        def approve(participant, csrf):
+            self.assertEqual(self.call("/api/application/details", "PUT", {
+                "givenName": "Анна", "familyName": "Иванова", "patronymic": "Ивановна", "telegram": "@pupil",
+            }, csrf, opener=participant)[0], 200)
+            self.assertEqual(self.call("/api/application", "POST", b"Essay", {
+                **csrf, "Content-Type": "application/octet-stream",
+                "X-Application-Details": urllib.parse.quote(json.dumps({"filename": "test.txt"})),
+            }, opener=participant)[0], 201)
+            items = self.call("/api/admin/applications?decision=pending", opener=organizer)[1]["applications"]
+            self.assertEqual(len(items), 1)
+            decision = "/api/admin/applications/" + items[0]["id"] + "/decision"
+            self.assertEqual(self.call(decision, "PATCH", {"decision": "approved"}, admin_csrf, opener=organizer)[0], 200)
+
+        approve(first, first_csrf)
+        approve(second, second_csrf)
+        if time.time() >= datetime.fromisoformat("2027-02-20T23:30:00+03:00").timestamp():
+            # The fixed February 2027 programme is in the past.
+            return
+        data = {"revision": 0, "events": [
+            {"title": "Поздняя лекция", "start": "2027-02-20T23:30", "end": "2027-02-21T00:30", "capacity": 2},
+            {"title": "Кино", "start": "2027-02-21T00:00", "end": "2027-02-21T01:00", "capacity": 3},
+            {"title": "Музыка", "start": "2027-02-21T00:30", "end": "2027-02-21T01:30", "capacity": 4},
+            {"title": "Общий зал", "start": "2027-02-20T23:00", "end": "2027-02-21T01:30"},
+        ]}
+        status, saved, _ = self.call(schedule, "PUT", data, admin_csrf, opener=organizer)
+        self.assertEqual(status, 200)
+        listed = self.call(signup, opener=first)[1]["activities"]
+        self.assertEqual([event["title"] for event in listed], ["Поздняя лекция", "Кино", "Музыка"])
+        lecture, film, music = [signup + "/" + event["id"] for event in listed]
+
+        def book(event, seat, user=first, csrf=first_csrf):
+            return self.call(event + "/booking", "PUT", {"seat": seat}, csrf, opener=user)[0]
+
+        self.assertEqual(self.call(lecture + "/booking", "PUT", {"seat": 1}, opener=first)[0], 403)
+        self.assertEqual(book(lecture, 3), 422)
+        self.assertEqual(book(lecture, 1), 200)
+        self.assertEqual(book(film, 1), 409)
+        self.assertEqual(book(music, 1), 200)
+        self.assertEqual(book(lecture, 1, second, second_csrf), 409)
+        self.assertEqual(book(lecture, 2, second, second_csrf), 200)
+        self.assertEqual(self.call(lecture + "/seats", opener=first)[1], {"capacity": 2, "occupied": [1, 2], "seat": 1})
+        self.assertEqual(self.call(lecture + "/booking", "DELETE", headers=first_csrf, opener=first)[0], 200)
+
+        saved["events"][0]["capacity"] = 1
+        for item in saved["events"]:
+            item["start"] = item["start"][:16]
+            item["end"] = item["end"][:16]
+        self.assertEqual(self.call(schedule, "PUT", saved, admin_csrf, opener=organizer)[0], 409)
+        self.assertEqual(self.call("/api/registration", "DELETE", headers=second_csrf, opener=second)[0], 200)
+        self.assertEqual(self.call(signup, opener=second)[0], 403)
+        self.assertEqual(self.call(lecture + "/seats", opener=first)[1]["occupied"], [])
+        self.assertEqual(book(lecture, 2), 200)
+        self.assertEqual(book(lecture, 1), 200)
+        self.assertEqual(self.call(lecture + "/seats", opener=first)[1]["occupied"], [1])
 
     def test_account_and_event_registration(self):
         self.assertEqual(self.call("/api/auth/me")[0], 401)

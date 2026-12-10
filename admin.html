@@ -117,7 +117,7 @@
     <section id="applications" aria-labelledby="workspace-title" hidden>
       <p class="section-intro">Открой заявку, прочитай эссе и прими решение. После одобрения человек появится в списке на Ночь.</p>
       <div class="toolbar accounts-toolbar">
-        <label>Найти заявку <input id="app-search" type="search" maxlength="100" placeholder="Имя, почта или Telegram"></label>
+        <label>Найти заявку <input id="app-search" type="search" maxlength="100" placeholder="Имя, логин, почта или Telegram"></label>
         <label>Статус заявки <select id="app-decision">
           <option value="pending">Ждут решения</option>
           <option value="incomplete">Ждём данные от автора</option>
@@ -157,7 +157,7 @@
     <section id="accounts" aria-labelledby="workspace-title" hidden>
       <p class="section-intro">Управляй доступом к сайту и сохранёнными данными пользователя.</p>
       <div class="toolbar accounts-toolbar">
-        <label>Поиск <input id="accounts-search" type="search" maxlength="100" placeholder="Имя, почта или Telegram"></label>
+        <label>Поиск <input id="accounts-search" type="search" maxlength="100" placeholder="Имя, логин, почта или Telegram"></label>
         <label>Вход в аккаунт
           <select id="accounts-access">
             <option value="all">Все аккаунты</option>
@@ -196,7 +196,7 @@
     <form id="person-form" class="person-form">
       <label>Имя и фамилия <input name="name" required maxlength="300" autocomplete="off"></label>
       <label>Контакт для связи <input name="contact" maxlength="254" placeholder="Telegram, телефон или почта"></label>
-      <label id="person-account-label">Привязать к аккаунту по почте <input name="account_email" type="email" maxlength="254" placeholder="Если есть аккаунт на сайте"></label>
+      <label id="person-account-label">Привязать к аккаунту по логину или почте <input name="account_email" maxlength="254" placeholder="Если есть аккаунт на сайте"></label>
       <p id="person-admission" class="feedback"></p>
       <label>Роль в команде или приглашение <select name="team_role"></select></label>
       <label>Задача или место дежурства <input name="assignment" maxlength="300" placeholder="Например, встречает гостей у входа"></label>
@@ -222,8 +222,8 @@
       <label id="account-action-reason-label" hidden>Причина блокировки (для администраторов)
         <input id="account-action-reason" maxlength="240">
       </label>
-      <label id="account-action-confirmation-label" hidden>Почта аккаунта для подтверждения
-        <input id="account-action-confirmation" maxlength="254" type="email" autocomplete="off">
+      <label id="account-action-confirmation-label" hidden>Логин или почта для подтверждения
+        <input id="account-action-confirmation" maxlength="254" autocomplete="off">
       </label>
       <p id="account-action-status" class="feedback" role="status"></p>
       <div class="actions">

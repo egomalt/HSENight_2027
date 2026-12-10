@@ -46,7 +46,7 @@ function openPerson(item) {
   fields.team_role.value = item?.team_role ?? 'organizer';
   $('#person-account-label').hidden = !!item?.user_id;
   $('#person-admission').textContent = item
-    ? [item.account_email, item.participation === 'confirmed' ? 'Участник по одобренной заявке' : item.participation === 'cancelled' ? 'Участие по заявке отменено' : 'В списке по приглашению'].filter(Boolean).join(' · ')
+    ? [item.account_username ?? item.account_email, item.participation === 'confirmed' ? 'Участник по одобренной заявке' : item.participation === 'cancelled' ? 'Участие по заявке отменено' : 'В списке по приглашению'].filter(Boolean).join(' · ')
     : 'Участники попадают сюда после одобрения заявки. Здесь можно добавить команду и гостей.';
   const actions = $('#person-actions');
   actions.replaceChildren();

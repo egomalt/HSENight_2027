@@ -108,7 +108,7 @@ export function ApplicationPage() {
     setAccountLink(null);
     try {
       const account = await api<AccountState>('/auth/me');
-      if (!account.user.email_verified) {
+      if (!account.can_apply) {
         setStatus('Подтверди почту в профиле перед отправкой.');
         setAccountLink('/account/profile');
         return;
@@ -147,7 +147,7 @@ export function ApplicationPage() {
     setStatus('');
     try {
       const account = await api<AccountState>('/auth/me');
-      if (!account.user.email_verified) {
+      if (!account.can_apply) {
         rememberLocalDetails(values);
       } else {
         const [givenName, familyName, patronymic, telegram] = values;
