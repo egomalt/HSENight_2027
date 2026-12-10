@@ -1,11 +1,13 @@
 html.poster-home.poster-pumpkin,
-html.schedule-theme {
+html.schedule-theme,
+html.application-theme {
   --butter: #f1e0c6;
   --cookie: #1b100b;
 }
 
 html.poster-home,
 html.schedule-theme,
+html.application-theme,
 html.help-theme {
   --tobacco: #160f0b;
   --paper-ink: #bfab91;

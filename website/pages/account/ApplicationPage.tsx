@@ -2,7 +2,6 @@ import { SiteFooter } from '../../components/SiteFooter';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { PosterTopbar } from '../../components/PosterTopbar';
 import { api, ApiError, uploadApplication, type AccountState, type Application, type ApplicationState, type SavedPersonalDetails } from '../../account/api';
-import { paintEssayHaze } from './essayHaze';
 import './application.css';
 
 const draftKey = 'there-you-are-application';
@@ -55,32 +54,9 @@ export function ApplicationPage() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [accountLink, setAccountLink] = useState<string | null>(null);
-  const banner = useRef<HTMLDivElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const essayTitle = useRef<HTMLHeadingElement>(null);
   const essayFile = useRef<HTMLInputElement>(null);
-  const haze = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const heading = title.current;
-    const container = banner.current;
-    if (!heading || !container) return;
-
-    const fitTitle = () => {
-      if (heading.offsetWidth) {
-        heading.style.setProperty('--title-scale', String(container.clientWidth * 0.95 / heading.offsetWidth));
-      }
-    };
-    const observer = new ResizeObserver(fitTitle);
-    observer.observe(container);
-    void document.fonts.ready.then(fitTitle);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (haze.current) paintEssayHaze(haze.current);
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -243,13 +219,15 @@ export function ApplicationPage() {
   return (
     <>
       <PosterTopbar current="/account" />
-      <main>
-        <div className="application-banner" ref={banner}>
-          <h1 ref={title}>Заявка</h1>
-        </div>
+      <main className="application-page">
+        <header className="application-banner">
+          <p>20–21 февраля 2027</p>
+          <h1>Заявка</h1>
+          <p>Заполни данные о себе, затем прикрепи эссе.</p>
+        </header>
         <div className="account-content">
-          <section aria-labelledby="details-title">
-            <h2 className="application-step-title" id="details-title">Данные о себе</h2>
+          <section className="application-step" aria-labelledby="details-title">
+            <h2 className="application-step-title" id="details-title"><span>01</span> Данные о себе</h2>
             <form ref={form} className="application-form" autoComplete="off" onInput={editDetails} onSubmit={saveDetails}>
               <div className="application-fields">
                 {fields.map(({ id, label }, index) => (
@@ -276,41 +254,44 @@ export function ApplicationPage() {
                 <span id="save-status" role="status">{saved ? 'Данные сохранены' : ''}</span>
               </div>
             </form>
-            {!saved && status && <p role="status">{status}</p>}
           </section>
-          <section className={saved ? 'essay-step' : 'essay-step is-locked'} aria-labelledby="essay-title">
-            <div className="essay-content" inert={!saved}>
-              <h2 ref={essayTitle} className="application-step-title" id="essay-title" tabIndex={-1}>Эссе</h2>
-              <div className="essay-upload">
-                <label htmlFor="essay-file">Прикрепить файл</label>
-                <input
-                  ref={essayFile}
-                  id="essay-file"
-                  type="file"
-                  accept=".pdf,.docx,.txt"
-                  disabled={!saved || submitting || Boolean(submitted)}
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    if (file && (!/\.(pdf|docx|txt)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024)) {
-                      event.currentTarget.value = '';
-                      setFileName('');
-                      setStatus('Выбери PDF, DOCX или TXT размером до 10 МБ.');
-                    } else {
-                      setFileName(file?.name ?? '');
-                      setStatus('');
-                    }
-                  }}
-                />
-                <p id="essay-file-status" role="status">{submitted?.essay_name ?? (fileName ? `Выбран файл: ${fileName}` : '')}</p>
-                <button className="application-action" type="button" hidden={!saved || Boolean(submitted)} disabled={!fileName || submitting} onClick={sendApplication}>Отправить заявку</button>
-                {status && <p role="status">{status}</p>}
-                {accountLink && <a href={accountLink}>Открыть профиль</a>}
-              </div>
+          <section className="application-step essay-step" aria-labelledby="essay-title">
+            <h2 ref={essayTitle} className="application-step-title" id="essay-title" tabIndex={-1}><span>02</span> Эссе</h2>
+            <p className="application-note" id="essay-formats">PDF, DOCX или TXT · до 10 МБ</p>
+            {!saved && <p className="application-note">Сначала сохрани данные о себе.</p>}
+            <div className="essay-upload">
+              <label htmlFor="essay-file" hidden={Boolean(submitted)}>Прикрепить файл</label>
+              <input
+                ref={essayFile}
+                id="essay-file"
+                type="file"
+                accept=".pdf,.docx,.txt"
+                aria-describedby="essay-formats"
+                hidden={Boolean(submitted)}
+                disabled={!saved || submitting || Boolean(submitted)}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (file && (!/\.(pdf|docx|txt)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024)) {
+                    event.currentTarget.value = '';
+                    setFileName('');
+                    setStatus('Выбери PDF, DOCX или TXT размером до 10 МБ.');
+                  } else {
+                    setFileName(file?.name ?? '');
+                    setStatus('');
+                  }
+                }}
+              />
+              <p id="essay-file-status" role="status">{submitted?.essay_name ?? (fileName ? `Выбран файл: ${fileName}` : '')}</p>
+              <button className="application-action" type="button" hidden={!saved || Boolean(submitted)} disabled={!fileName || submitting} onClick={sendApplication}>Отправить заявку</button>
             </div>
-            <canvas ref={haze} className="essay-haze" aria-hidden="true" />
-            <p className="essay-lock">Сначала сохрани данные о себе</p>
           </section>
         </div>
+        {status && (
+          <aside className="application-status">
+            <p role="status">{status}</p>
+            {accountLink && <a href={accountLink}>Открыть профиль</a>}
+          </aside>
+        )}
       </main>
       <SiteFooter />
     </>

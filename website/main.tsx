@@ -82,7 +82,7 @@ if (isHome) {
 } else if (route === '/schedule' || route === '/help') {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', route === '/schedule' ? '#1b100b' : '#160f0b');
 } else if (isApplication || isAdminLogin) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#141007');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isApplication ? '#1b100b' : '#141007');
 }
 
 function App() {
