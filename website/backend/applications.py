@@ -44,7 +44,10 @@ def application_state(db, user_id):
     draft = db.execute(
         f"SELECT {PERSONAL_COLUMNS} FROM application_drafts WHERE user_id = ?", (user_id,),
     ).fetchone()
-    return {"application": own_application(db, user_id), "details": dict(draft) if draft else None}
+    application = own_application(db, user_id)
+    if application and application["participation"] == "cancelled":
+        application = None
+    return {"application": application, "details": dict(draft) if draft else None}
 
 
 class PersonalDetails(BaseModel):
@@ -75,7 +78,7 @@ def save_personal_details(body: PersonalDetails, request: Request, user=Depends(
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
         require_active_account(db, user_id)
-        application = db.execute("SELECT id, given_name FROM applications WHERE user_id = ?", (user_id,)).fetchone()
+        application = application_state(db, user_id)["application"]
         if application:
             if application["given_name"]:
                 raise HTTPException(409, "Сначала сбрось данные, чтобы изменить отправленную заявку.")
@@ -113,7 +116,11 @@ def reset_personal_details(request: Request, user=Depends(current_user)):
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
         require_active_account(db, user["id"])
-        clear_personal_details(db, user["id"])
+        application = own_application(db, user["id"])
+        if application and application["participation"] == "cancelled":
+            db.execute("DELETE FROM application_drafts WHERE user_id = ?", (user["id"],))
+        else:
+            clear_personal_details(db, user["id"])
         return application_state(db, user["id"])
 
 
@@ -153,6 +160,10 @@ async def submit_application(request: Request, user=Depends(current_user)):
             raise HTTPException(409, "Эссе уже отправлено.")
         if not saved["details"]:
             raise HTTPException(409, "Сначала сохрани данные о себе.")
+        # Keep the previous decision restorable until the replacement is ready.
+        if db.execute("DELETE FROM event_registrations WHERE user_id = ? AND status = 'cancelled'",
+                      (user["id"],)).rowcount:
+            db.execute("DELETE FROM applications WHERE user_id = ?", (user["id"],))
         try:
             db.execute(
                 "INSERT INTO applications (id, user_id, given_name, family_name, patronymic, telegram, "
@@ -263,6 +274,7 @@ def decide_application(application_id: UUID, body: DecisionEdit, actor=Depends(r
             raise HTTPException(409, "Для одобрения аккаунт должен быть активен, а привязанная почта подтверждена.")
 
         now = now_text()
+        db.execute("DELETE FROM application_drafts WHERE user_id = ?", (row["user_id"],))
         if body.decision == "pending":
             db.execute("DELETE FROM application_decisions WHERE application_id = ?", (str(application_id),))
         else:

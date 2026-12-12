@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import wristbandImage from '../../assets/participant-wristband.webp';
 import { SiteFooter } from '../../components/SiteFooter';
+import { ApplicationForm } from './ApplicationPage';
 import { ActivitiesPanel } from './ActivitiesPage';
-import { api, ApiError, type AccountState, type ActionResult } from '../../account/api';
+import { api, ApiError, type AccountState, type ActionResult, type Application } from '../../account/api';
 import '../../account.css';
 import './admin-login.css';
 
@@ -69,7 +70,7 @@ export function RegisterPage() {
 function destination(account: AccountState) {
   const next = new URLSearchParams(location.search).get('next');
   if (account.role !== 'participant') return '/admin' + (next === 'admin' ? location.hash : '');
-  return next === 'application' ? '/account' : '/account/profile';
+  return '/account/profile';
 }
 
 export function SessionGate({ children }: { children?: ReactNode }) {
@@ -89,7 +90,7 @@ export function SessionGate({ children }: { children?: ReactNode }) {
         if (!active) return;
         if (error instanceof ApiError && error.status === 401) {
           if (guestPage) setSession(null);
-          else location.replace(path === '/account' ? '/login?next=application' : '/login');
+          else location.replace('/login');
         } else setFailed(true);
       }
     }
@@ -168,17 +169,28 @@ function AccountPage({ initial }: { initial: AccountState }) {
       setMessage(result.message);
       setDebugLink(result.debug_link ?? null);
       if (path === '/auth/logout') { window.location.replace('/login'); return; }
-      setState(await api<AccountState>('/auth/me'));
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 401) location.replace('/login');
       else setError((reason as Error).message);
     } finally { setBusy(false); }
   }
 
-  const approved = state?.registration?.status === 'confirmed';
+  function updateApplication(application: Application) {
+    setState(current => ({
+      ...current,
+      application_decision: application.decision,
+      application_details_required: application.details_required,
+      registration: null,
+    }));
+  }
+
+  const approved = state.registration?.status === 'confirmed';
   return <AuthLayout title="Личный кабинет" after={
     <>
-      {approved && <ActivitiesPanel embedded />}
+      {approved ? <ActivitiesPanel embedded /> : state.can_apply && (
+        <ApplicationForm key={[state.registration?.status, state.application_decision, state.application_details_required].join(':')}
+          csrfToken={state.csrf_token} onChange={updateApplication} />
+      )}
       <div className="account-logout">
         {error && <Message text={error} error />}
         <div className="account-actions">
@@ -200,7 +212,6 @@ function AccountPage({ initial }: { initial: AccountState }) {
       <DevLink href={debugLink} label="Открыть письмо подтверждения" />
       <div className="account-actions">
         {!state.can_apply && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification')}>Отправить письмо ещё раз ↗</button>}
-        {state.can_apply && <a href="/account">{state.application_decision ? 'Открыть заявку' : 'Подать заявку'}</a>}
       </div>
     </div>}
   </AuthLayout>;
@@ -211,8 +222,8 @@ function profileStatus(state: AccountState) {
   if (state.application_details_required) return 'Заполни данные о себе заново. Эссе сохранено.';
   if (state.application_decision === 'pending') return 'Заявка на рассмотрении.';
   if (state.application_decision === 'rejected') return 'Заявка отклонена.';
-  if (state.registration?.status === 'cancelled') return 'Участие отменено.';
-  return 'Подай заявку, чтобы принять участие.';
+  if (state.registration?.status === 'cancelled') return 'Участие отменено. Можно подать новую заявку.';
+  return 'Сохрани данные о себе и прикрепи эссе.';
 }
 
 export function VerifyPage() {

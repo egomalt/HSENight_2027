@@ -29,27 +29,8 @@ html.application-theme {
 .application-theme .footer-credit { border-color: var(--application-rule); }
 .application-theme .site-footer :is(a, h2, strong) { color: var(--application-text); }
 
-.application-page {
-  width: min(calc(100% - 2 * var(--cover-gutter)), 75rem);
-  margin-inline: auto;
-  padding-block: clamp(2.5rem, 6vw, 6rem) clamp(3.5rem, 7vw, 7rem);
-}
-.application-banner { margin-bottom: clamp(2rem, 5vw, 4rem); }
-.application-banner h1 {
-  margin: .12em 0 .2em;
-  font: 800 clamp(3.5rem, 10vw, 9rem)/.92 Poster, Arial, sans-serif;
-  letter-spacing: -.055em;
-  text-transform: uppercase;
-}
-.application-banner p { margin: 0; color: var(--application-muted); }
-.application-banner p:first-child {
-  font-size: .76rem;
-  font-weight: 750;
-  letter-spacing: .09em;
-  text-transform: uppercase;
-}
-
 .account-content {
+  margin-top: clamp(2rem, 5vw, 4rem);
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: clamp(1.75rem, 5vw, 5rem);
@@ -126,7 +107,7 @@ html.application-theme {
 #save-status { color: var(--application-muted); font-size: .875rem; }
 .essay-questions { padding-left: 1.4rem; line-height: 1.55; }
 .essay-questions li + li { margin-top: .8rem; }
-.essay-upload input { display: block; margin: .5rem 0 .8rem; }
+.essay-upload input:not([hidden]) { display: block; margin: .5rem 0 .8rem; }
 .essay-upload input:disabled { opacity: .55; }
 .essay-upload input::file-selector-button {
   margin-inline-end: .65rem;
@@ -145,7 +126,6 @@ html.application-theme {
   background: var(--application-field);
 }
 .application-status p { margin: 0; }
-.application-status a { display: inline-block; margin-top: .5rem; text-underline-offset: .2em; }
 
 @media (max-width: 45rem) {
   .account-content { grid-template-columns: minmax(0, 1fr); }

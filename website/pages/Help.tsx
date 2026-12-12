@@ -8,7 +8,7 @@ export function Help() {
       <details>
         <summary>Как подать заявку?</summary>
         <p>Сохрани данные о себе. Затем прикрепи эссе и отправь заявку.</p>
-        <a href={previewHref('/account')}>Перейти к заявке</a>
+        <a href={previewHref('/account/profile')}>Перейти к заявке</a>
       </details>
       <details>
         <summary>Какой файл можно прикрепить?</summary>
@@ -16,8 +16,8 @@ export function Help() {
       </details>
       <details>
         <summary>Как узнать статус заявки?</summary>
-        <p>Открой страницу заявки под тем же аккаунтом, с которого её отправил.</p>
-        <a href={previewHref('/account')}>Посмотреть статус</a>
+        <p>Статус заявки отображается в личном кабинете.</p>
+        <a href={previewHref('/account/profile')}>Посмотреть статус</a>
       </details>
       <details>
         <summary>Что делать, если не получается войти?</summary>

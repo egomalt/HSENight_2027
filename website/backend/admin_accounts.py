@@ -116,6 +116,7 @@ def update_registration(db, user_id, action, now):
             "UPDATE event_registrations SET status = 'cancelled', cancelled_at = ? "
             "WHERE user_id = ? AND status != 'cancelled'", (now, user_id),
         ).rowcount
+    db.execute("DELETE FROM application_drafts WHERE user_id = ?", (user_id,))
     return db.execute(
         "INSERT INTO event_registrations (user_id, status, created_at, confirmed_at) "
         "VALUES (?, 'confirmed', ?, ?) ON CONFLICT(user_id) DO UPDATE SET "

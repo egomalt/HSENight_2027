@@ -20,7 +20,7 @@ export function SiteFooter() {
           <ul>
             <li><a href={previewHref('/about')}>О событии</a></li>
             <li><a href={previewHref('/schedule')}>Расписание</a></li>
-            <li><a href={previewHref('/account')}>Подать заявку</a></li>
+            <li><a href={previewHref('/account/profile')}>Подать заявку</a></li>
             <li><a href={previewHref('/help')}>Помощь</a></li>
           </ul>
         </nav>

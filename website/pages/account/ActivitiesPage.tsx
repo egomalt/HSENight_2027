@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../account/api';
-import { SiteFooter } from '../../components/SiteFooter';
 import './activities.css';
 
 type Activity = {
@@ -272,17 +271,5 @@ export function ActivitiesPanel({ embedded = false }: { embedded?: boolean }) {
         </>
       )}
     </section>
-  );
-}
-
-export function ActivitiesPage() {
-  return (
-    <>
-      <main className="activities-page">
-        <a className="activity-back" href="/account/profile#activities">← Личный кабинет</a>
-        <ActivitiesPanel />
-      </main>
-      <SiteFooter />
-    </>
   );
 }
