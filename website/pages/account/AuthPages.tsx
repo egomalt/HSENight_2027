@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import wristbandImage from '../../assets/participant-wristband.webp';
 import { SiteFooter } from '../../components/SiteFooter';
 import { ActivitiesPanel } from './ActivitiesPage';
 import { api, type AccountState, type ActionResult } from '../../account/api';
@@ -122,9 +123,6 @@ export function AccountPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [debugLink, setDebugLink] = useState<string | null>(null);
-  const cancelDialog = useRef<HTMLDialogElement>(null);
-  const keepParticipation = useRef<HTMLButtonElement>(null);
-  const ticket = useRef<HTMLDivElement>(null);
 
   async function refresh() {
     try { setState(await api<AccountState>('/auth/me')); }
@@ -133,59 +131,51 @@ export function AccountPage() {
   }
   useEffect(() => { void refresh(); }, []);
 
-  async function act(path: string, method: string) {
+  async function act(path: '/auth/logout' | '/auth/resend-verification') {
     if (!state) return;
     setBusy(true); setError(''); setMessage(''); setDebugLink(null);
     try {
-      const result = await api<ActionResult>(path, method, undefined, state.csrf_token);
+      const result = await api<ActionResult>(path, 'POST', undefined, state.csrf_token);
       setMessage(result.message);
       setDebugLink(result.debug_link ?? null);
       if (path === '/auth/logout') { window.location.assign('/login'); return; }
-      if (path === '/registration') cancelDialog.current?.close();
       await refresh();
-      if (path === '/registration') ticket.current?.focus();
     } catch (reason) { setError((reason as Error).message); }
     finally { setBusy(false); }
   }
 
   const approved = state?.registration?.status === 'confirmed';
-  return <AuthLayout title="Личный кабинет" after={approved ? <ActivitiesPanel embedded /> : null}>
+  return <AuthLayout title="Личный кабинет" after={
+    <>
+      {approved && <ActivitiesPanel embedded />}
+      {state && <div className="account-logout">
+        {error && <Message text={error} error />}
+        <div className="account-actions">
+          <button type="button" className="account-quiet" disabled={busy} onClick={() => act('/auth/logout')}>Выйти из аккаунта</button>
+        </div>
+      </div>}
+    </>
+  }>
     {loading ? <Message text="Загружаем аккаунт…" /> : !state ? (
       <div className="account-actions">
         <a className="account-submit as-link" href="/login">Войти</a>
         <a href="/register">Создать аккаунт</a>
       </div>
+    ) : approved ? (
+      <img className="account-wristband" src={wristbandImage} width={880} height={451}
+        alt="Тканевый браслет участника с надписью THERE YOU ARE" />
     ) : <div className="account-dashboard">
       <div className="account-person"><h2>{state.user.name}</h2><p>{state.user.username ?? state.user.email}</p></div>
-      <div className="account-ticket" ref={ticket} tabIndex={-1}>
+      <div className="account-ticket">
         <span>Статус заявки</span>
         <strong>{profileStatus(state)}</strong>
       </div>
-      {error && <Message text={error} error />}{message && <Message text={message} />}
+      {message && <Message text={message} />}
       <DevLink href={debugLink} label="Открыть письмо подтверждения" />
       <div className="account-actions">
-        {!state.can_apply && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification', 'POST')}>Отправить письмо ещё раз ↗</button>}
+        {!state.can_apply && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification')}>Отправить письмо ещё раз ↗</button>}
         {state.can_apply && <a href="/account">{state.application_decision ? 'Открыть заявку' : 'Подать заявку'}</a>}
-        {state.registration?.status === 'confirmed' && <a href="#activities">К активностям ↓</a>}
-        {approved && <button type="button" disabled={busy} onClick={() => {
-          setError('');
-          cancelDialog.current?.showModal();
-          keepParticipation.current?.focus();
-        }}>Отменить участие</button>}
-        <button type="button" className="account-quiet" disabled={busy} onClick={() => act('/auth/logout', 'POST')}>Выйти из аккаунта</button>
       </div>
-      <dialog className="account-cancel-dialog" ref={cancelDialog} aria-labelledby="account-cancel-title"
-        aria-describedby="account-cancel-description" onCancel={event => { if (busy) event.preventDefault(); }}>
-        <h2 id="account-cancel-title">Отменить участие в Ночи?</h2>
-        <p id="account-cancel-description">Твоё место на Ночи и записи на активности освободятся. Чтобы восстановить участие, нужно будет обратиться к организаторам.</p>
-        {error && <Message text={error} error />}
-        <div className="account-actions">
-          <button type="button" ref={keepParticipation} className="account-submit" disabled={busy}
-            onClick={() => cancelDialog.current?.close()}>Продолжить участие</button>
-          <button type="button" className="account-cancel-confirm" disabled={busy}
-            onClick={() => void act('/registration', 'DELETE')}>{busy ? 'Отменяем…' : 'Да, отменить участие'}</button>
-        </div>
-      </dialog>
     </div>}
   </AuthLayout>;
 }
@@ -195,7 +185,6 @@ function profileStatus(state: AccountState) {
   if (state.application_details_required) return 'Заполни данные о себе заново. Эссе сохранено.';
   if (state.application_decision === 'pending') return 'Заявка на рассмотрении.';
   if (state.application_decision === 'rejected') return 'Заявка отклонена.';
-  if (state.registration?.status === 'confirmed') return 'Заявка одобрена. Ты в списке участников.';
   if (state.registration?.status === 'cancelled') return 'Участие отменено.';
   return 'Подай заявку, чтобы принять участие.';
 }

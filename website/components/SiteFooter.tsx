@@ -34,7 +34,7 @@ export function SiteFooter() {
       </div>
       <div className="footer-credit">
         <p><strong>МатИнфо × МатФиз</strong></p>
-        <img src={labelLogo} alt="26PM" width={803} height={538} loading="lazy" />
+        <img src={labelLogo} alt="26PM" width={1036} height={884} loading="lazy" />
       </div>
     </footer>
   );
