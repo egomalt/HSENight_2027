@@ -20,12 +20,14 @@ body.account-theme {
   align-items: start;
   gap: clamp(2rem, 7vw, 7rem);
 }
+.account-intro { container-type: inline-size; }
 .account-intro h1 {
   margin: .22em 0;
-  font: 800 clamp(2.4rem, 6vw, 6.4rem)/.95 Poster, Arial, sans-serif;
+  font: 800 min(6.4rem, 15cqi)/.95 Poster, Arial, sans-serif;
   letter-spacing: -.055em;
-  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
+.account-intro h1.long-title { font-size: min(6.4rem, 11.5cqi); }
 .account-date { margin: 0; color: var(--muted); font-size: .73rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .account-lead { max-width: 32ch; margin: 0; color: var(--muted); line-height: 1.5; }
 .account-panel { min-width: 0; border-top: 1px solid var(--line); padding-top: 1.25rem; }
@@ -98,3 +100,26 @@ body.account-theme {
 @media (max-width: 43rem) {
   .account-layout { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
 }
+
+.participant-login .account-form { gap: 1.35rem; }
+.participant-login .account-form label { gap: .6rem; }
+.participant-login .account-form input {
+  padding: .95rem 1rem;
+  min-height: 3.5rem;
+  border-color: transparent;
+  border-bottom-color: var(--line);
+}
+.participant-login input:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+.participant-login .account-submit {
+  justify-content: space-between;
+  min-height: 3.5rem;
+  margin-top: .4rem;
+  padding-inline: 1rem;
+  font-size: 1.05rem;
+}
+.participant-login .account-submit span { font-size: 1.4rem; }
+.participant-login .account-footnote a { color: var(--text); font-weight: 700; }
+.participant-login .account-message { margin: 0; }

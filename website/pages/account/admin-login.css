@@ -48,6 +48,7 @@
 
 .admin-login-intro {
   min-width: 0;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -60,7 +61,7 @@
 
 .admin-login-intro h1 {
   margin: 0;
-  font: 800 clamp(2.6rem, 5.3vw, 4.65rem)/.93 Poster, Arial, sans-serif;
+  font: 800 min(4.65rem, 12cqi)/.93 Poster, Arial, sans-serif;
   letter-spacing: -.065em;
 }
 

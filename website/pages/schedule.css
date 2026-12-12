@@ -110,7 +110,6 @@ html.schedule-theme {
   align-items: baseline;
   gap: .45rem 4vw;
   padding-block: var(--slot-space);
-  overflow-wrap: anywhere;
 }
 .schedule-item + .schedule-item { padding-top: 0; }
 .schedule-item h3 {

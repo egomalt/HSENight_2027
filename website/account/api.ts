@@ -1,6 +1,7 @@
 export type ApplicationDecision = 'pending' | 'approved' | 'rejected';
 
 export type AccountState = {
+  role: 'admin' | 'lead' | 'participant';
   user: { name: string; email: string | null; username: string | null; email_verified: boolean };
   can_apply: boolean;
   registration: { status: 'pending_email' | 'confirmed' | 'cancelled'; created_at: string; confirmed_at: string | null } | null;

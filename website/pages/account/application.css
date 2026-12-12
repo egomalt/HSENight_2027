@@ -124,6 +124,8 @@ html.application-theme {
 }
 .application-reset:disabled { opacity: .55; cursor: default; }
 #save-status { color: var(--application-muted); font-size: .875rem; }
+.essay-questions { padding-left: 1.4rem; line-height: 1.55; }
+.essay-questions li + li { margin-top: .8rem; }
 .essay-upload input { display: block; margin: .5rem 0 .8rem; }
 .essay-upload input:disabled { opacity: .55; }
 .essay-upload input::file-selector-button {

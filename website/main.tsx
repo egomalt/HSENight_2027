@@ -11,13 +11,13 @@ import { previewPalette } from './preview';
 import { siteYellow } from './theme';
 import { ActivitiesPage } from './pages/account/ActivitiesPage';
 import { ApplicationPage } from './pages/account/ApplicationPage';
-import { AccountPage, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
+import { SessionGate, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
 import '../shared/global.css';
 import './site.css';
 
 const Game = lazy(() => import('../mini-game/Game').then(({ Game }) => ({ default: Game })));
 const accountPages: Partial<Record<string, ComponentType>> = {
-  '/account/profile': AccountPage,
+  '/account/profile': SessionGate,
   '/register': RegisterPage,
   '/login': LoginPage,
   '/verify': VerifyPage,
@@ -90,11 +90,14 @@ if (isHome) {
 
 function App() {
   if (isHome) return <Home />;
-  if (isApplication) return <ApplicationPage />;
-  if (isActivities) return <><PosterTopbar current="/account/activities" /><ActivitiesPage /></>;
+  if (isApplication) return <SessionGate><ApplicationPage /></SessionGate>;
+  if (isActivities) return <><PosterTopbar current="/account/activities" /><SessionGate><ActivitiesPage /></SessionGate></>;
   if (route === '/schedule') return <><PosterTopbar current="/schedule" /><Schedule /></>;
   if (route === '/help') return <><PosterTopbar current="/help" /><Help /><SiteFooter /></>;
-  if (isAdminLogin) return <LoginPage />;
+  if (isAdminLogin) return <SessionGate><LoginPage /></SessionGate>;
+  if (route === '/login' || route === '/register') return <><PosterTopbar /><SessionGate>
+    {route === '/login' ? <LoginPage /> : <RegisterPage />}
+  </SessionGate></>;
   if (AccountScreen) return <><PosterTopbar /><AccountScreen /></>;
 
   return (
@@ -106,4 +109,9 @@ function App() {
   );
 }
 
+if (isApplication || isActivities || AccountScreen) {
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+}
 createRoot(document.getElementById('app')!).render(<App />);

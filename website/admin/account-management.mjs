@@ -31,7 +31,7 @@ const actions = {
   block: ['Заблокировать вход', 'Пользователь выйдет со всех устройств и не сможет войти снова до разблокировки. Старые ссылки из писем перестанут действовать. Заявка и место в списке участников сохранятся.'],
   unblock: ['Разблокировать', 'Пользователь сможет войти заново.'],
   revoke_sessions: ['Выйти на всех устройствах', 'Пользователю нужно будет войти заново. Старые ссылки для подтверждения почты и смены пароля перестанут действовать.'],
-  cancel_registration: ['Отменить участие', 'Пользователь будет убран из списка участников Ночи Солянки. Заявка и эссе сохранятся.'],
+  cancel_registration: ['Отменить участие', 'Участник исчезнет из списка Ночи, а его места на активностях освободятся. Заявка и эссе сохранятся.'],
   restore_registration: ['Восстановить участие', 'Пользователь снова появится в списке участников по уже одобренной заявке.'],
   clear_application: ['Удалить заявку и эссе', 'Заявка исчезнет из списка, а файл эссе будет удалён из базы. Пользователь сможет подать заявку заново.'],
   clear_personal_details: ['Сбросить данные о себе', 'Имя, фамилия, отчество и Telegram будут очищены. Эссе сохранится. После заполнения данных заявка снова поступит на рассмотрение. Если участие уже было подтверждено, его нужно будет одобрить заново.'],
@@ -112,6 +112,10 @@ export async function loadAccounts() {
 
 function actionsFor(account) {
   const available = [account.blocked_at ? 'unblock' : 'block', 'revoke_sessions'];
+  if (account.application_decision === 'approved') {
+    if (account.registration_status === 'confirmed') available.push('cancel_registration');
+    if (account.registration_status === 'cancelled' && !account.blocked_at) available.push('restore_registration');
+  }
   if (account.application_id) available.push('clear_application');
   if (account.has_personal_details) available.push('clear_personal_details');
   available.push('delete_account');
@@ -154,6 +158,7 @@ function renderDetails(account, history) {
     const available = actionsFor(account);
     for (const [label, group] of [
       ['Доступ к сайту', ['block', 'unblock', 'revoke_sessions']],
+      ['Участие в Ночи', ['cancel_registration', 'restore_registration']],
       ['Данные заявки', ['clear_personal_details', 'clear_application']],
       ['Удаление аккаунта', ['delete_account']],
     ]) {

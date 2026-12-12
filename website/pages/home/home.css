@@ -78,14 +78,12 @@ html.poster-home { scroll-behavior: auto; }
   color: var(--track-ink);
   font: 650 clamp(1.35rem, 2.45vw, 3rem)/1.13 Manrope, Arial, sans-serif;
   letter-spacing: -.04em;
-  overflow-wrap: anywhere;
 }
 .liner-pair dd { margin: 0; }
 .liner-state { font: 450 clamp(.95rem, 1.2vw, 1.25rem)/1.4 Manrope, Arial, sans-serif; }
 .liner-credit {
   grid-column: 1;
   font: 450 .85rem/1.5 Manrope, Arial, sans-serif;
-  overflow-wrap: anywhere;
 }
 .liner-credit a { text-underline-offset: .18em; }
 .liner-credit a:hover, .liner-credit a:focus-visible { color: var(--title-ink); }

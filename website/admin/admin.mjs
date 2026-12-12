@@ -690,12 +690,17 @@ const accountStatus = $('#admin-account-status');
 
 async function loadAccount() {
   try {
-    const { user } = await api('/api/auth/me');
+    const { user, role } = await api('/api/auth/me');
+    if (role === 'participant') {
+      location.replace('/account/profile');
+      return false;
+    }
     $('#admin-account-name').textContent = user.name || user.email;
     $('#admin-account-email').textContent = user.name ? user.email : '';
     $('#admin-account').hidden = false;
     logout.hidden = false;
     accountStatus.textContent = '';
+    return true;
   } catch (failure) {
     accountStatus.textContent = failure.message;
   }
@@ -777,7 +782,7 @@ function showSection() {
 }
 
 async function startWorkspace() {
-  await loadAccount();
+  if (!await loadAccount()) return;
   try {
     const access = await api('/api/admin/workspace');
     manageAccounts = access.manage_accounts;
@@ -790,4 +795,7 @@ async function startWorkspace() {
     loadSchedule();
   } catch (error) { accountStatus.textContent = error.message; }
 }
+addEventListener('pageshow', event => {
+  if (event.persisted) location.reload();
+});
 startWorkspace();

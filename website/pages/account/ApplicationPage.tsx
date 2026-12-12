@@ -257,6 +257,13 @@ export function ApplicationPage() {
           </section>
           <section className="application-step essay-step" aria-labelledby="essay-title">
             <h2 ref={essayTitle} className="application-step-title" id="essay-title" tabIndex={-1}><span>02</span> Эссе</h2>
+            <p>Ответьте в эссе на все четыре вопроса. Минимальный объём эссе — 200 слов.</p>
+            <ol className="essay-questions">
+              <li>О себе. На каком направлении вы учитесь? В чём вы успешны? Расскажите о своих общественных достижениях.</li>
+              <li>В программе есть 3 раздела: образовательный, развлекательный, музыкальный. Какой из них вы больше всего предпочитаете и почему?</li>
+              <li>Что в последнее время вас по-настоящему зацепило? Расскажите, что это было и почему вы до сих пор об этом думаете.</li>
+              <li>Представьте, что вы организуете мероприятие. Какой музыкальный жанр, альбом или исполнитель стали бы его главной темой? Почему? Приведите в пример хотя бы один трек.</li>
+            </ol>
             <p className="application-note" id="essay-formats">PDF, DOCX или TXT · до 10 МБ</p>
             {!saved && <p className="application-note">Сначала сохрани данные о себе.</p>}
             <div className="essay-upload">

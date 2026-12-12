@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import wristbandImage from '../../assets/participant-wristband.webp';
 import { SiteFooter } from '../../components/SiteFooter';
 import { ActivitiesPanel } from './ActivitiesPage';
-import { api, type AccountState, type ActionResult } from '../../account/api';
+import { api, ApiError, type AccountState, type ActionResult } from '../../account/api';
 import '../../account.css';
 import './admin-login.css';
 
@@ -13,7 +13,7 @@ function AuthLayout({ title, lead, children, after }: { title: string; lead?: st
         <div className="account-layout">
           <header className="account-intro">
             <p className="account-date">20–21 февраля 2027</p>
-            <h1>{title}</h1>
+            <h1 className={title.split(' ').some(word => word.length > 12) ? 'long-title' : undefined}>{title}</h1>
             {lead && <p className="account-lead">{lead}</p>}
           </header>
           <div className="account-panel">{children}</div>
@@ -66,6 +66,44 @@ export function RegisterPage() {
   </AuthLayout>;
 }
 
+function destination(account: AccountState) {
+  const next = new URLSearchParams(location.search).get('next');
+  if (account.role !== 'participant') return '/admin' + (next === 'admin' ? location.hash : '');
+  return next === 'application' ? '/account' : '/account/profile';
+}
+
+export function SessionGate({ children }: { children?: ReactNode }) {
+  const [session, setSession] = useState<AccountState | null>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const path = location.pathname.replace(/\/$/, '');
+    const guestPage = path === '/login' || path === '/register';
+    async function check() {
+      try {
+        const account = await api<AccountState>('/auth/me');
+        if (!active) return;
+        if (guestPage || account.role !== 'participant') location.replace(destination(account));
+        else setSession(account);
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          if (guestPage) setSession(null);
+          else location.replace(path === '/account' ? '/login?next=application' : '/login');
+        } else setFailed(true);
+      }
+    }
+    void check();
+    return () => { active = false; };
+  }, []);
+
+  if (failed) return <main className="account-page"><p role="alert">Не удалось проверить вход.</p>
+    <button className="account-submit" onClick={() => location.reload()}>Повторить</button></main>;
+  if (session === undefined) return <main className="account-page" role="status">Проверяем вход…</main>;
+  if (session && !children) return <AccountPage initial={session} />;
+  return children;
+}
+
 export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -78,15 +116,15 @@ export function LoginPage() {
     setBusy(true); setError('');
     try {
       await api<ActionResult>('/auth/login', 'POST', { email: data.get('email'), password: data.get('password') });
-      if (adminLogin) await api('/admin/workspace');
-      window.location.assign(next === 'admin' ? '/admin' + window.location.hash : next === 'application' ? '/account' : '/account/profile');
+      const account = await api<AccountState>('/auth/me');
+      window.location.replace(destination(account));
     } catch (reason) { setError((reason as Error).message); setBusy(false); }
   }
 
   const form = (
     <form className="account-form" onSubmit={submit}>
-      <label>{adminLogin ? 'Почта или логин' : 'Логин'}
-        <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder={adminLogin ? 'Введи почту или логин' : 'Твой логин'} />
+      <label>Логин или почта
+        <input name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required placeholder="Введи логин или почту" />
       </label>
       <label>Пароль<input name="password" type="password" autoComplete="current-password" required placeholder={adminLogin ? 'Введи пароль' : 'Твой пароль'} /></label>
       {error && <Message text={error} error />}
@@ -97,7 +135,7 @@ export function LoginPage() {
     </form>
   );
 
-  if (!adminLogin) return <AuthLayout title="Вход в кабинет">{form}</AuthLayout>;
+  if (!adminLogin) return <AuthLayout title="Вход в кабинет"><div className="participant-login">{form}</div></AuthLayout>;
 
   return (
     <div className="admin-login">
@@ -116,52 +154,40 @@ export function LoginPage() {
   );
 }
 
-export function AccountPage() {
-  const [state, setState] = useState<AccountState | null>(null);
-  const [loading, setLoading] = useState(true);
+function AccountPage({ initial }: { initial: AccountState }) {
+  const [state, setState] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [debugLink, setDebugLink] = useState<string | null>(null);
 
-  async function refresh() {
-    try { setState(await api<AccountState>('/auth/me')); }
-    catch { setState(null); }
-    finally { setLoading(false); }
-  }
-  useEffect(() => { void refresh(); }, []);
-
   async function act(path: '/auth/logout' | '/auth/resend-verification') {
-    if (!state) return;
     setBusy(true); setError(''); setMessage(''); setDebugLink(null);
     try {
       const result = await api<ActionResult>(path, 'POST', undefined, state.csrf_token);
       setMessage(result.message);
       setDebugLink(result.debug_link ?? null);
-      if (path === '/auth/logout') { window.location.assign('/login'); return; }
-      await refresh();
-    } catch (reason) { setError((reason as Error).message); }
-    finally { setBusy(false); }
+      if (path === '/auth/logout') { window.location.replace('/login'); return; }
+      setState(await api<AccountState>('/auth/me'));
+    } catch (reason) {
+      if (reason instanceof ApiError && reason.status === 401) location.replace('/login');
+      else setError((reason as Error).message);
+    } finally { setBusy(false); }
   }
 
   const approved = state?.registration?.status === 'confirmed';
   return <AuthLayout title="Личный кабинет" after={
     <>
       {approved && <ActivitiesPanel embedded />}
-      {state && <div className="account-logout">
+      <div className="account-logout">
         {error && <Message text={error} error />}
         <div className="account-actions">
           <button type="button" className="account-quiet" disabled={busy} onClick={() => act('/auth/logout')}>Выйти из аккаунта</button>
         </div>
-      </div>}
+      </div>
     </>
   }>
-    {loading ? <Message text="Загружаем аккаунт…" /> : !state ? (
-      <div className="account-actions">
-        <a className="account-submit as-link" href="/login">Войти</a>
-        <a href="/register">Создать аккаунт</a>
-      </div>
-    ) : approved ? (
+    {approved ? (
       <img className="account-wristband" src={wristbandImage} width={880} height={451}
         alt="Тканевый браслет участника с надписью THERE YOU ARE" />
     ) : <div className="account-dashboard">

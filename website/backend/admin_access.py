@@ -1,25 +1,8 @@
 """Administrator access uses the site's regular account session."""
 
-import os
-
 from fastapi import HTTPException, Request
 
-from .accounts import LOCAL_ADMIN_EMAIL, check_csrf, current_user, local_admin_available
-
-
-def admin_emails(request: Request) -> set[str]:
-    allowed = {
-        email.strip().casefold()
-        for email in os.getenv("SOLYANKA_ADMIN_EMAILS", "").split(",")
-        if email.strip()
-    }
-    if local_admin_available(request):
-        allowed.add(LOCAL_ADMIN_EMAIL)
-    return allowed
-
-
-def lead_emails():
-    return {email.strip().casefold() for email in os.getenv("SOLYANKA_LEAD_EMAILS", "").split(",") if email.strip()}
+from .accounts import admin_emails, check_csrf, current_user, lead_emails
 
 
 def workspace_user(request: Request, allowed):

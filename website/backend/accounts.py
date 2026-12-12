@@ -335,11 +335,33 @@ def login(body: LoginBody, request: Request, response: Response):
     return {"message": "Вход выполнен"}
 
 
+def admin_emails(request: Request) -> set[str]:
+    allowed = {
+        email.strip().casefold()
+        for email in os.getenv("SOLYANKA_ADMIN_EMAILS", "").split(",")
+        if email.strip()
+    }
+    if local_admin_available(request):
+        allowed.add(LOCAL_ADMIN_EMAIL)
+    return allowed
+
+
+def lead_emails():
+    return {email.strip().casefold() for email in os.getenv("SOLYANKA_LEAD_EMAILS", "").split(",") if email.strip()}
+
+
 @router.get("/auth/me")
 def me(request: Request):
     user = current_user(request)
     with connect() as db:
-        return account_payload(db, user)
+        account = account_payload(db, user)
+    role = "participant"
+    if user["email_verified"]:
+        if user["email"] in admin_emails(request):
+            role = "admin"
+        elif user["email"] in lead_emails():
+            role = "lead"
+    return {**account, "role": role}
 
 
 @router.post("/auth/logout")
