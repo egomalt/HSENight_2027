@@ -217,6 +217,54 @@ class RegistrationFlowTest(unittest.TestCase):
         return {"X-CSRF-Token": self.call("/api/auth/me", opener=opener)[1]["csrf_token"]}
 
 
+    def test_review_queue(self):
+        manager = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        csrf = self.signup("lead@example.com", "Главорг", manager)
+        base = "/api/admin/applications"
+
+        def admin(path="", method="GET", body=None):
+            return self.call(base + path, method, body, csrf, opener=manager)[:2]
+
+        for i in range(2):
+            pupil = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            headers = self.signup(f"pupil{i}@example.com", "Автор", pupil)
+            details = {"givenName": "Анна", "familyName": "Иванова", "patronymic": "Ивановна", "telegram": "@pupil"}
+            self.assertEqual(self.call("/api/application/details", "PUT", details, headers, opener=pupil)[0], 200)
+            headers.update({"Content-Type": "application/octet-stream",
+                            "X-Application-Details": urllib.parse.quote(json.dumps({"filename": "test.txt"}))})
+            self.assertEqual(self.call("/api/application", "POST", b"Essay", headers, opener=pupil)[0], 201)
+
+        queue = admin("?decision=pending")[1]
+        self.assertEqual(queue["counts"]["unrated"], 2)
+        batch = []
+        for row, priority in zip(queue["applications"], [4, 1]):
+            remaining = 2 - len(batch)
+            path = "/" + row["id"]
+            body = dict(priority=priority, favorite=True, recheck=False, revision="", submitted_at=row["submitted_at"])
+            self.assertEqual(admin(path + "/assessment", "PUT", body)[0], 409)
+            self.assertEqual(admin(path, "PATCH", {"reviewed": True})[0], 200)
+            self.assertEqual(len(admin("?stage=unrated")[1]["applications"]), remaining)
+            self.assertEqual(admin(path + "/assessment", "PUT", dict(body, priority=5))[0], 422)
+            code, saved = admin(path + "/assessment", "PUT", body)
+            self.assertEqual(code, 200)
+            batch.append(dict(id=row["id"], revision=saved["revision"], submitted_at=row["submitted_at"]))
+        ranked = admin("?stage=ranked&favorite=true")[1]
+        self.assertEqual([r["priority"] for r in ranked["applications"]], [1, 4])
+        self.assertEqual(ranked["counts"]["1"], 1)
+        self.assertEqual(admin("/approve", "POST", batch + batch)[0], 422)
+        body.update(recheck=True, revision=batch[-1]["revision"])
+        saved = admin(path + "/assessment", "PUT", body)[1]
+        self.assertEqual(admin("/approve", "POST", batch)[0], 409)
+        body.update(revision=saved["revision"], recheck=False)
+        batch[-1]["revision"] = saved["revision"]
+        self.assertEqual(admin("/approve", "POST", batch)[0], 409)
+        self.assertEqual(admin("?decision=approved")[1]["counts"]["all"], 0)
+        self.assertEqual(admin("?recheck=true")[1]["counts"]["all"], 1)
+        batch[-1]["revision"] = admin(path + "/assessment", "PUT", body)[1]["revision"]
+        self.assertEqual(admin("/approve", "POST", batch), (200, {"approved": 2}))
+        self.assertEqual(admin("?decision=approved")[1]["counts"]["all"], 2)
+        self.assertEqual(admin("/approve", "POST", batch)[0], 409)
+
     def test_account_moderation(self):
         manager = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         password = "correct horse battery staple"

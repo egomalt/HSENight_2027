@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, StrictBool, Field
 
 from .accounts import can_apply, check_csrf, current_user, now_text, require_active_account
 from .admin_access import require_lead
@@ -102,6 +102,7 @@ def clear_personal_details(db, user_id):
         "WHERE user_id = ? AND given_name != ''", (user_id,),
     ).rowcount
     if application:
+        db.execute("DELETE FROM application_reviews WHERE application_id IN (SELECT id FROM applications WHERE user_id = ?)", (user_id,))
         db.execute(
             "DELETE FROM application_decisions WHERE application_id IN (SELECT id FROM applications WHERE user_id = ?)",
             (user_id,),
@@ -177,14 +178,24 @@ async def submit_application(request: Request, user=Depends(current_user)):
 
 
 REVIEW_QUERY = f"""
-    SELECT a.id, {DETAIL_COLUMNS}, reviewed, coalesce(d.decision, 'pending') AS decision,
+    SELECT v.priority, coalesce(v.favorite, 0) AS favorite, coalesce(v.recheck, 0) AS recheck,
+           coalesce(v.revision, '') AS revision, a.id, {DETAIL_COLUMNS}, reviewed, coalesce(d.decision, 'pending') AS decision,
            a.given_name = '' AS details_required, u.name AS account_name, CASE WHEN l.username IS NULL THEN u.email END AS email, l.username, u.id AS user_id,
            CASE WHEN d.decision = 'approved' THEN r.status END AS participation
     FROM applications a JOIN users u ON u.id = a.user_id
+    LEFT JOIN application_reviews v ON v.application_id = a.id
     LEFT JOIN account_logins l ON l.user_id = u.id
     LEFT JOIN application_decisions d ON d.application_id = a.id
     LEFT JOIN event_registrations r ON r.user_id = u.id
 """
+
+
+STAGES = {
+    "all": "1",
+    "unrated": "decision = 'pending' AND NOT details_required AND priority IS NULL",
+    "ranked": "priority IS NOT NULL",
+    **{str(n): f"priority = {n}" for n in range(1, 5)},
+}
 
 
 @admin.get("/applications")
@@ -193,24 +204,39 @@ def list_applications(
     unreviewed: bool = False,
     q: str = Query("", max_length=100),
     decision: Literal["all", "pending", "approved", "rejected", "incomplete"] = "all",
+    stage: Literal["all", "unrated", "ranked", "1", "2", "3", "4"] = "all",
+    favorite: bool = False,
+    recheck: bool = False,
 ):
     words = q.casefold().split()[:8]
-    filters = ["(? = 0 OR reviewed = 0)"]
-    params = [unreviewed]
+    filters = ["1"]
+    params = []
+    if unreviewed:
+        filters.append("reviewed = 0")
     if decision == "incomplete":
-        filters.append("a.given_name = ''")
+        filters.append("details_required")
     elif decision != "all":
-        filters.append("a.given_name != '' AND coalesce(d.decision, 'pending') = ?")
+        filters.append("NOT details_required AND decision = ?")
         params.append(decision)
+    if favorite:
+        filters.append("favorite")
+    if recheck:
+        filters.append("recheck")
     for _ in words:
-        filters.append("instr(casefold(family_name || ' ' || given_name || ' ' || patronymic || ' ' || telegram || ' ' || coalesce(l.username, u.email) || ' ' || u.name), ?) > 0")
+        filters.append("instr(casefold(family_name || ' ' || given_name || ' ' || patronymic || ' ' || telegram || ' ' || coalesce(username, email) || ' ' || account_name), ?) > 0")
+    params.extend(words)
+    source = f" FROM ({REVIEW_QUERY}) WHERE " + " AND ".join(filters)
     with closing(connect()) as db:
         db.create_function("casefold", 1, str.casefold)
+        db.execute("BEGIN")
+        aggregates = ", ".join(f"count(*) FILTER (WHERE {condition})" for condition in STAGES.values())
+        counts = db.execute("SELECT " + aggregates + source, params).fetchone()
         rows = db.execute(
-            REVIEW_QUERY + " WHERE " + " AND ".join(filters) + " ORDER BY submitted_at DESC, a.id DESC LIMIT 51 OFFSET ?",
-            (*params, *words, offset),
+            "SELECT *" + source + " AND " + STAGES[stage] +
+            " ORDER BY priority IS NULL, priority, submitted_at DESC, id DESC LIMIT 51 OFFSET ?",
+            (*params, offset),
         ).fetchall()
-    return {"applications": [dict(row) for row in rows[:50]], "hasMore": len(rows) > 50}
+    return {"counts": dict(zip(STAGES, counts)), "applications": [dict(row) for row in rows[:50]], "hasMore": len(rows) > 50}
 
 
 @admin.get("/applications/{application_id}")
@@ -243,61 +269,115 @@ def review_application(application_id: UUID, body: ReviewEdit):
     return {"reviewed": body.reviewed}
 
 
+class Assessment(BaseModel):
+    priority: int | None = Field(default=None, strict=True, ge=1, le=4)
+    favorite: StrictBool
+    recheck: StrictBool
+    revision: str
+    submitted_at: str
+
+
+@admin.put("/applications/{application_id}/assessment")
+def assess(application_id: UUID, body: Assessment):
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute(REVIEW_QUERY + " WHERE a.id = ?", (str(application_id),)).fetchone()
+        if (not row or row["decision"] != "pending" or row["details_required"] or not row["reviewed"]
+                or row["revision"] != body.revision or row["submitted_at"] != body.submitted_at):
+            raise HTTPException(409, "Заявка изменилась. Открой её заново.")
+        revision = str(uuid4())
+        db.execute(
+            "INSERT OR REPLACE INTO application_reviews (application_id, priority, favorite, recheck, revision) "
+            "VALUES (?, ?, ?, ?, ?)", (str(application_id), body.priority, body.favorite, body.recheck, revision),
+        )
+    return {"revision": revision}
+
+
 class DecisionEdit(BaseModel):
     decision: Literal["approved", "rejected", "pending"]
     previous: Literal["approved", "rejected", "pending"] | None = None
     submitted_at: str | None = None
+    revision: str | None = None
 
 
 @admin.patch("/applications/{application_id}/decision")
 def decide_application(application_id: UUID, body: DecisionEdit, actor=Depends(require_lead)):
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute(
-            "SELECT a.user_id, a.given_name, a.submitted_at, u.email_verified, l.username, b.blocked_at, coalesce(d.decision, 'pending') AS decision "
-            "FROM applications a JOIN users u ON u.id = a.user_id "
-            "LEFT JOIN account_logins l ON l.user_id = u.id "
-            "LEFT JOIN account_blocks b ON b.user_id = u.id "
-            "LEFT JOIN application_decisions d ON d.application_id = a.id WHERE a.id = ?",
-            (str(application_id),),
-        ).fetchone()
-        if not row:
-            raise HTTPException(404, "Заявка не найдена.")
-        if ((body.previous is not None and body.previous != row["decision"])
-                or (body.submitted_at is not None and body.submitted_at != row["submitted_at"])):
-            raise HTTPException(409, "Заявку уже изменили. Открой её заново.")
-        if not row["given_name"] and body.decision != "pending":
-            raise HTTPException(409, "Дождись, пока участник заново заполнит данные.")
-        if body.decision == row["decision"]:
-            return {"decision": body.decision}
-        if body.decision == "approved" and (not can_apply(row) or row["blocked_at"]):
-            raise HTTPException(409, "Для одобрения аккаунт должен быть активен, а привязанная почта подтверждена.")
-
-        now = now_text()
-        db.execute("DELETE FROM application_drafts WHERE user_id = ?", (row["user_id"],))
-        if body.decision == "pending":
-            db.execute("DELETE FROM application_decisions WHERE application_id = ?", (str(application_id),))
-        else:
-            db.execute(
-                "INSERT INTO application_decisions (application_id, decision, decided_at) VALUES (?, ?, ?) "
-                "ON CONFLICT(application_id) DO UPDATE SET decision = excluded.decision, decided_at = excluded.decided_at",
-                (str(application_id), body.decision, now),
-            )
-        db.execute("UPDATE applications SET reviewed = 1 WHERE id = ?", (str(application_id),))
-        if body.decision == "approved":
-            db.execute(
-                "INSERT INTO event_registrations (user_id, status, created_at, confirmed_at) "
-                "VALUES (?, 'confirmed', ?, ?) ON CONFLICT(user_id) DO UPDATE SET "
-                "status = 'confirmed', confirmed_at = excluded.confirmed_at, cancelled_at = NULL",
-                (row["user_id"], now, now),
-            )
-        else:
-            db.execute("DELETE FROM event_registrations WHERE user_id = ?", (row["user_id"],))
-        db.execute(
-            "INSERT INTO account_admin_log (target_id, actor_id, action, created_at) VALUES (?, ?, ?, ?)",
-            (row["user_id"], actor["id"], "application_" + body.decision, now),
-        )
+        apply_decision(db, application_id, body, actor)
     return {"decision": body.decision}
+
+
+class Candidate(BaseModel):
+    id: UUID
+    submitted_at: str
+    revision: str
+
+
+@admin.post("/applications/approve")
+def approve_group(items: list[Candidate], actor=Depends(require_lead)):
+    if not 1 <= len(items) <= 50 or len({item.id for item in items}) != len(items):
+        raise HTTPException(422, "Выбери от 1 до 50 разных заявок.")
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        for item in items:
+            body = DecisionEdit(decision="approved", previous="pending", submitted_at=item.submitted_at, revision=item.revision)
+            apply_decision(db, item.id, body, actor, bulk=True)
+    return {"approved": len(items)}
+
+
+def apply_decision(db, application_id, body, actor, bulk=False):
+    assessment = db.execute("SELECT * FROM application_reviews WHERE application_id = ?", (str(application_id),)).fetchone()
+    if body.revision is not None and body.revision != (assessment["revision"] if assessment else ""):
+        raise HTTPException(409, "Оценка изменилась. Обнови список заявок.")
+    if bulk and (not assessment or not assessment["priority"]):
+        raise HTTPException(409, "Для группового одобрения нужен приоритет.")
+    if body.decision == "approved" and assessment and assessment["recheck"]:
+        raise HTTPException(409, "Сначала сними отметку «На перепроверку».")
+    row = db.execute(
+        "SELECT a.user_id, a.given_name, a.submitted_at, u.email_verified, l.username, b.blocked_at, coalesce(d.decision, 'pending') AS decision "
+        "FROM applications a JOIN users u ON u.id = a.user_id "
+        "LEFT JOIN account_logins l ON l.user_id = u.id "
+        "LEFT JOIN account_blocks b ON b.user_id = u.id "
+        "LEFT JOIN application_decisions d ON d.application_id = a.id WHERE a.id = ?",
+        (str(application_id),),
+    ).fetchone()
+    if not row:
+        raise HTTPException(404, "Заявка не найдена.")
+    if ((body.previous is not None and body.previous != row["decision"])
+            or (body.submitted_at is not None and body.submitted_at != row["submitted_at"])):
+        raise HTTPException(409, "Заявку уже изменили. Открой её заново.")
+    if not row["given_name"] and body.decision != "pending":
+        raise HTTPException(409, "Дождись, пока участник заново заполнит данные.")
+    if body.decision == row["decision"]:
+        return {"decision": body.decision}
+    if body.decision == "approved" and (not can_apply(row) or row["blocked_at"]):
+        raise HTTPException(409, "Для одобрения аккаунт должен быть активен, а привязанная почта подтверждена.")
+
+    now = now_text()
+    db.execute("DELETE FROM application_drafts WHERE user_id = ?", (row["user_id"],))
+    if body.decision == "pending":
+        db.execute("DELETE FROM application_decisions WHERE application_id = ?", (str(application_id),))
+    else:
+        db.execute(
+            "INSERT INTO application_decisions (application_id, decision, decided_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(application_id) DO UPDATE SET decision = excluded.decision, decided_at = excluded.decided_at",
+            (str(application_id), body.decision, now),
+        )
+    db.execute("UPDATE applications SET reviewed = 1 WHERE id = ?", (str(application_id),))
+    if body.decision == "approved":
+        db.execute(
+            "INSERT INTO event_registrations (user_id, status, created_at, confirmed_at) "
+            "VALUES (?, 'confirmed', ?, ?) ON CONFLICT(user_id) DO UPDATE SET "
+            "status = 'confirmed', confirmed_at = excluded.confirmed_at, cancelled_at = NULL",
+            (row["user_id"], now, now),
+        )
+    else:
+        db.execute("DELETE FROM event_registrations WHERE user_id = ?", (row["user_id"],))
+    db.execute(
+        "INSERT INTO account_admin_log (target_id, actor_id, action, created_at) VALUES (?, ?, ?, ?)",
+        (row["user_id"], actor["id"], "application_" + body.decision, now),
+    )
 
 
 @admin.get("/applications/{application_id}/essay")

@@ -30,21 +30,21 @@ if (['/account', '/account/activities'].includes(location.pathname.replace(/\/$/
 const route = window.location.pathname.replace(/\/$/, '') || '/';
 const AccountScreen = accountPages[route];
 const isAdminLogin = route === '/login' && new URLSearchParams(window.location.search).get('next') === 'admin';
-const titles: Record<string, string> = {
-  '/': 'THERE YOU ARE • 20–21 февраля 2027',
-  '/schedule': 'Расписание — Ночь Солянки',
-  '/game': 'Мини-игра — Ночь Солянки',
-  '/help': 'Помощь — Ночь Солянки',
-  '/about': 'О событии — Ночь Солянки',
-  '/register': 'Регистрация — Ночь Солянки',
-  '/login': 'Вход — Ночь Солянки',
-  '/account/profile': 'Мой аккаунт — Ночь Солянки',
-  '/verify': 'Подтверждение почты — Ночь Солянки',
-  '/forgot-password': 'Восстановление пароля — Ночь Солянки',
-  '/reset-password': 'Новый пароль — Ночь Солянки',
+const pageNames: Record<string, string> = {
+  '/schedule': 'Расписание',
+  '/game': 'Мини-игра',
+  '/help': 'Помощь',
+  '/about': 'О событии',
+  '/register': 'Регистрация',
+  '/login': isAdminLogin ? 'Вход · Админ' : 'Вход',
+  '/account/profile': 'Личный кабинет',
+  '/verify': 'Подтверждение почты',
+  '/forgot-password': 'Восстановление пароля',
+  '/reset-password': 'Новый пароль',
 };
 
-document.title = isAdminLogin ? 'Вход в админку • THERE YOU ARE' : (titles[route] ?? titles['/']);
+const pageName = pageNames[route];
+document.title = pageName ?? 'THERE YOU ARE';
 document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);

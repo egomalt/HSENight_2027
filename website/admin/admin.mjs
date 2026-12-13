@@ -764,13 +764,14 @@ function showSection() {
     else tab.removeAttribute('aria-current');
     $(tab.hash).hidden = !selected;
   }
+  $('#current-section').textContent = sectionNames[active];
   $('#workspace-title').textContent = sectionNames[active];
-  document.title = sectionNames[active] + ' · Управление Ночью';
+  document.title = sectionNames[active] + ' · Админ';
   const program = active === 'schedule' || active === 'rooms';
   $('#publish-controls').hidden = !program;
   scheduleStatus.hidden = !program;
   if (active === 'applications') {
-    loadApplications();
+    if (!id) loadApplications();
     if (section === active && id) openReview(id, manageAccounts);
   }
   if (active === 'people') loadPeople(query ? new URLSearchParams(query) : undefined);

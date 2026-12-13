@@ -106,6 +106,13 @@ def init_db() -> None:
                 patronymic TEXT NOT NULL,
                 telegram TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS application_reviews (
+                application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
+                priority INTEGER CHECK(priority BETWEEN 1 AND 4),
+                favorite INTEGER NOT NULL,
+                recheck INTEGER NOT NULL,
+                revision TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS application_decisions (
                 application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
                 decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),

@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#191814">
   <meta name="robots" content="noindex">
-  <title>Управление Ночью • THERE YOU ARE</title>
+  <title>Админ</title>
+  <link rel="icon" href="/favicon.svg?v=26pm-new" type="image/svg+xml">
+
   <link rel="stylesheet" href="/website/admin/admin.css">
 </head>
 <body>
   <aside class="sidebar">
     <div class="sidebar-head">
-      <a class="brand" href="/">THERE YOU ARE</a>
+      <a class="brand" href="/"><img src="/favicon.svg" alt="26PM" width="40" height="34">THERE YOU ARE</a>
       <div class="sidebar-account">
         <div class="sidebar-identity" id="admin-account" hidden>
           <strong id="admin-account-name"></strong>
@@ -24,18 +26,19 @@
     </div>
     <nav aria-label="Управление Ночью" hidden>
       <span class="nav-group">Люди</span>
-      <a href="#applications">Заявки на участие</a>
-      <a href="#people">Люди на Ночи</a>
+      <a href="#applications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4"/></svg>Заявки на участие</a>
+      <a href="#people"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 20v-2a6 5 0 0 0-12 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 4a3 3 0 0 1 0 6 M17 13q5 1 4 7"/></svg>Люди на Ночи</a>
       <span class="nav-group">Программа</span>
-      <a href="#schedule">Расписание</a>
-      <a href="#rooms">Кабинеты</a>
+      <a href="#schedule"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h2 M12 14h2 M7 17h2"/></svg>Расписание</a>
+      <a href="#rooms"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18 M5 21V4h14v17 M9 8h1 M14 8h1 M9 12h1 M14 12h1 M10 21v-5h4v5"/></svg>Кабинеты</a>
       <span class="nav-group" data-admin-only hidden>Администрирование</span>
-      <a href="#accounts" data-admin-only hidden>Аккаунты сайта</a>
+      <a href="#accounts" data-admin-only hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3z M11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M6 16q3-6 6 0 M15 10h3 M15 14h2"/></svg>Аккаунты сайта</a>
     </nav>
     <a class="site-link" href="/">На сайт <span aria-hidden="true">↗</span></a>
   </aside>
 
   <main hidden>
+    <div class="workspace-path">Управление <span aria-hidden="true">/</span> <span id="current-section"></span></div>
     <form id="schedule-editor">
       <header class="workspace-header">
         <h1 id="workspace-title">Заявки на участие</h1>
@@ -115,17 +118,28 @@
     </form>
 
     <section id="applications" aria-labelledby="workspace-title" hidden>
-      <p class="section-intro">Открой заявку, прочитай эссе и прими решение. После одобрения человек появится в списке на Ночь.</p>
+      <div id="review-stages" role="group" aria-label="Этап отбора"></div>
       <div class="toolbar accounts-toolbar">
-        <label>Найти заявку <input id="app-search" type="search" maxlength="100" placeholder="Имя, логин, почта или Telegram"></label>
-        <label>Статус заявки <select id="app-decision">
+        <label class="queue-search"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Найти заявку" id="app-search" type="search" maxlength="100" placeholder="Имя, логин, почта или Telegram"></label>
+        <label><select aria-label="Статус заявки" id="app-decision">
           <option value="pending">Ждут решения</option>
           <option value="incomplete">Ждём данные от автора</option>
           <option value="approved">Одобрены</option>
           <option value="rejected">Отклонены</option>
           <option value="all">Все заявки</option>
         </select></label>
-        <label class="checkbox"><input id="unreviewed" type="checkbox"> Ещё не открывали</label>
+        <label class="checkbox"><input id="app-favorite" type="checkbox"> Избранные</label>
+        <label class="checkbox"><input id="app-recheck" type="checkbox"> На перепроверку</label>
+        <button id="app-reset">Сбросить</button>
+      </div>
+      <div class="feedback" id="bulk-result" role="status"></div>
+      <div class="queue-header">
+        <input type="checkbox" id="pick-page" aria-label="Выбрать все доступные заявки на странице" title="Выбрать все доступные заявки на странице">
+        <span>Заявитель</span>
+        <span class="queue-state">Статус и отметки</span>
+        <span class="queue-date">Дата подачи</span>
+        <span id="queue-count"></span>
+        <div id="bulk-bar" hidden><button id="approve-selection" class="primary" disabled>Одобрить выбранные</button></div>
       </div>
       <p id="applications-status" role="status"></p>
       <div id="application-list"></div>
@@ -187,6 +201,12 @@
     </section>
   </main>
 
+  <dialog class="account-dialog" id="bulk-dialog" aria-labelledby="bulk-title">
+    <h2 id="bulk-title">Подтвердить одобрение</h2>
+    <p>Эти люди попадут в список участников и смогут записаться на активности.</p>
+    <ol id="bulk-names"></ol>
+    <div class="actions"><button id="bulk-back">Назад</button><button id="bulk-confirm" class="primary"></button></div>
+  </dialog>
   <dialog class="account-dialog" id="review-dialog" aria-labelledby="review-title">
     <div class="account-dialog-heading"><h2 id="review-title">Заявка на участие</h2><button type="button" id="review-close">Закрыть</button></div>
     <div id="review-content"></div><p class="feedback" id="review-feedback" role="status"></p>
