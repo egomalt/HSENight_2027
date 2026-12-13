@@ -265,6 +265,51 @@ class RegistrationFlowTest(unittest.TestCase):
         self.assertEqual(admin("?decision=approved")[1]["counts"]["all"], 2)
         self.assertEqual(admin("/approve", "POST", batch)[0], 409)
 
+    def test_ticket_progress_and_consent(self):
+        manager = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        chief = self.signup("lead@example.com", "Организатор", manager)
+        csrf = self.signup("ticket@example.com", "Участник")
+        details = {"givenName": "Анна", "familyName": "Иванова", "patronymic": "Ивановна", "telegram": "@pupil"}
+        self.assertEqual(self.call("/api/application/details", "PUT", details, csrf)[0], 200)
+        headers = {**csrf, "Content-Type": "application/octet-stream",
+                   "X-Application-Details": urllib.parse.quote(json.dumps({"filename": "test.txt"}))}
+        self.assertEqual(self.call("/api/application", "POST", b"Essay", headers)[0], 201)
+        aid = self.call("/api/admin/applications", opener=manager)[1]["applications"][0]["id"]
+        review = "/api/admin/applications/" + aid
+        path = "/api/ticket/" + aid
+        start = path + "/start"
+
+        def current():
+            return self.call("/api/auth/me")[1]["ticket"]
+
+        self.assertIsNone(current())
+        self.assertEqual(self.call(start, "POST", headers=csrf)[0], 403)
+        self.assertEqual(self.call(review + "/decision", "PATCH", {"decision": "approved"}, chief, opener=manager)[0], 200)
+        self.assertFalse(current()["started"])
+        self.assertEqual(self.call(start, "POST")[0], 403)
+        self.assertEqual(self.call(start, "POST", headers=chief, opener=manager)[0], 403)
+        self.assertEqual(self.call(start, "POST", headers=csrf)[0], 200)
+        self.assertTrue(current()["started"])
+        self.assertIsNone(current()["song"])
+        song = {"quote": "Ночь", "artist": "Автор", "track": "Название"}
+        self.assertEqual(self.call(path, "PUT", dict(song, track=" "), csrf)[0], 422)
+        self.assertEqual(self.call(path, "PUT", song, csrf)[0], 200)
+        self.assertEqual(self.call(start, "POST", headers=csrf)[0], 200)
+        self.assertEqual(current()["song"], song)
+        file_headers = {**csrf, "X-File-Name": "signed.pdf", "Content-Type": "application/pdf"}
+        consent = path + "/consent"
+        self.assertEqual(self.call(consent, "PUT", b"invalid", file_headers)[0], 400)
+        self.assertEqual(self.call(consent, "PUT", b"%PDF-1.7", file_headers)[0], 200)
+        self.assertEqual(current()["consent"], "signed.pdf")
+        self.assertEqual(self.call(review + "/consent")[0], 403)
+        with manager.open(self.base + review + "/consent") as response:
+            self.assertEqual(response.read(), b"%PDF-1.7")
+        self.assertEqual(self.call(consent, "DELETE", headers=csrf)[0], 200)
+        self.assertIsNone(current()["consent"])
+        self.assertEqual(self.call("/api/registration", "DELETE", headers=csrf)[0], 200)
+        self.assertIsNone(current())
+        self.assertEqual(self.call(path, "PUT", song, csrf)[0], 403)
+
     def test_account_moderation(self):
         manager = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         password = "correct horse battery staple"

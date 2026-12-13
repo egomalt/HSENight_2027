@@ -13,6 +13,7 @@ import { SessionGate, ForgotPasswordPage, LoginPage, RegisterPage, ResetPassword
 import '../shared/global.css';
 import './site.css';
 
+const TicketPreview = lazy(() => import('./pages/account/TicketPreview'));
 const Game = lazy(() => import('../mini-game/Game').then(({ Game }) => ({ default: Game })));
 const accountPages: Partial<Record<string, ComponentType>> = {
   '/account/profile': SessionGate,
@@ -28,9 +29,11 @@ if (['/account', '/account/activities'].includes(location.pathname.replace(/\/$/
   history.replaceState(null, '', '/account/profile' + location.search + hash);
 }
 const route = window.location.pathname.replace(/\/$/, '') || '/';
+const ticketPreview = route === '/preview/ticket';
 const AccountScreen = accountPages[route];
 const isAdminLogin = route === '/login' && new URLSearchParams(window.location.search).get('next') === 'admin';
 const pageNames: Record<string, string> = {
+  '/preview/ticket': 'Мой билет',
   '/schedule': 'Расписание',
   '/game': 'Мини-игра',
   '/help': 'Помощь',
@@ -48,7 +51,7 @@ document.title = pageName ?? 'THERE YOU ARE';
 document.documentElement.style.setProperty('--site-yellow', siteYellow);
 document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
-const isHome = !AccountScreen && !['/game', '/schedule', '/about', '/help'].includes(route);
+const isHome = !ticketPreview && !AccountScreen && !['/game', '/schedule', '/about', '/help'].includes(route);
 const homePalette = isHome ? (previewPalette ?? 'pumpkin') : null;
 document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('poster-butter', homePalette === 'butter' || homePalette === 'pumpkin' || homePalette === 'cocoa' || homePalette === 'aubergine');
@@ -59,7 +62,7 @@ document.documentElement.classList.toggle('poster-amethyst', homePalette === 'am
 document.documentElement.classList.toggle('poster-forest', homePalette === 'forest');
 document.documentElement.classList.toggle('poster-coastal', homePalette === 'coastal');
 document.documentElement.classList.toggle('poster-aubergine', homePalette === 'aubergine');
-document.documentElement.classList.toggle('application-theme', (Boolean(AccountScreen) && !isAdminLogin));
+document.documentElement.classList.toggle('application-theme', ticketPreview || (Boolean(AccountScreen) && !isAdminLogin));
 document.documentElement.classList.toggle('schedule-theme', route === '/schedule');
 document.documentElement.classList.toggle('help-theme', route === '/help');
 if (isHome) {
@@ -82,11 +85,12 @@ if (isHome) {
   }
 } else if (route === '/schedule' || route === '/help') {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', route === '/schedule' ? '#1b100b' : '#160f0b');
-} else if (Boolean(AccountScreen)) {
+} else if (ticketPreview || Boolean(AccountScreen)) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isAdminLogin ? '#141007' : '#1b100b');
 }
 
 function App() {
+  if (ticketPreview) return <Suspense fallback={null}><TicketPreview /></Suspense>;
   if (isHome) return <Home />;
   if (route === '/schedule') return <><PosterTopbar current="/schedule" /><Schedule /></>;
   if (route === '/help') return <><PosterTopbar current="/help" /><Help /><SiteFooter /></>;
@@ -94,6 +98,7 @@ function App() {
   if (route === '/login' || route === '/register') return <><PosterTopbar /><SessionGate>
     {route === '/login' ? <LoginPage /> : <RegisterPage />}
   </SessionGate></>;
+  if (AccountScreen === SessionGate) return <SessionGate />;
   if (AccountScreen) return <><PosterTopbar /><AccountScreen /></>;
 
   return (

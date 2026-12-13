@@ -213,7 +213,7 @@ def can_apply(user):
 
 def account_payload(db: sqlite3.Connection, user: sqlite3.Row) -> dict:
     application = db.execute(
-        "SELECT coalesce(d.decision, 'pending') AS decision, a.given_name = '' AS details_required FROM applications a "
+        "SELECT a.id, coalesce(d.decision, 'pending') AS decision, a.given_name = '' AS details_required FROM applications a "
         "LEFT JOIN application_decisions d ON d.application_id = a.id WHERE a.user_id = ?",
         (user["id"],),
     ).fetchone()
@@ -221,10 +221,23 @@ def account_payload(db: sqlite3.Connection, user: sqlite3.Row) -> dict:
         "SELECT status, created_at, confirmed_at FROM event_registrations WHERE user_id = ?",
         (user["id"],),
     ).fetchone() if application and application["decision"] == "approved" else None
+    ticket = None
+    if registration and registration["status"] == "confirmed":
+        row = db.execute(
+            "SELECT quote, track, artist, consent_name FROM participant_tickets WHERE application_id = ?",
+            (application["id"],),
+        ).fetchone()
+        ticket = {
+            "id": application["id"],
+            "started": row is not None,
+            "song": {key: row[key] for key in ("quote", "track", "artist")} if row and row["quote"] else None,
+            "consent": row["consent_name"] if row else None,
+        }
     return {
         "user": {"name": user["name"], "email": None if user["username"] else user["email"],
                  "username": user["username"], "email_verified": bool(user["email_verified"])},
         "can_apply": can_apply(user),
+        "ticket": ticket,
         "registration": dict(registration) if registration else None,
         "application_decision": application["decision"] if application else None,
         "application_details_required": bool(application and application["details_required"]),

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import wristbandImage from '../../assets/participant-wristband.webp';
+import { ParticipantTicket } from './ParticipantTicket';
+import { PosterTopbar } from '../../components/PosterTopbar';
 import { SiteFooter } from '../../components/SiteFooter';
 import { ApplicationForm } from './ApplicationPage';
 import { ActivitiesPanel } from './ActivitiesPage';
@@ -184,25 +185,26 @@ function AccountPage({ initial }: { initial: AccountState }) {
     }));
   }
 
-  const approved = state.registration?.status === 'confirmed';
-  return <AuthLayout title="Личный кабинет" after={
-    <>
-      {approved ? <ActivitiesPanel embedded /> : state.can_apply && (
-        <ApplicationForm key={[state.registration?.status, state.application_decision, state.application_details_required].join(':')}
-          csrfToken={state.csrf_token} onChange={updateApplication} />
-      )}
-      <div className="account-logout">
+  const logout = (<div className="account-logout">
         {error && <Message text={error} error />}
         <div className="account-actions">
           <button type="button" className="account-quiet" disabled={busy} onClick={() => act('/auth/logout')}>Выйти из аккаунта</button>
         </div>
-      </div>
+      </div>);
+  if (state.ticket && state.registration?.status === 'confirmed') {
+    return <ParticipantTicket account={{ ticket: state.ticket, csrf: state.csrf_token }}
+      activities={<ActivitiesPanel embedded />} logout={logout}/>;
+  }
+  return <><PosterTopbar /><AuthLayout title="Личный кабинет" after={
+    <>
+      {state.can_apply && (
+        <ApplicationForm key={[state.registration?.status, state.application_decision, state.application_details_required].join(':')}
+          csrfToken={state.csrf_token} onChange={updateApplication} />
+      )}
+      {logout}
     </>
   }>
-    {approved ? (
-      <img className="account-wristband" src={wristbandImage} width={880} height={451}
-        alt="Тканевый браслет участника с надписью THERE YOU ARE" />
-    ) : <div className="account-dashboard">
+    <div className="account-dashboard">
       <div className="account-person"><h2>{state.user.name}</h2><p>{state.user.username ?? state.user.email}</p></div>
       <div className="account-ticket">
         <span>Статус заявки</span>
@@ -213,8 +215,8 @@ function AccountPage({ initial }: { initial: AccountState }) {
       <div className="account-actions">
         {!state.can_apply && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification')}>Отправить письмо ещё раз ↗</button>}
       </div>
-    </div>}
-  </AuthLayout>;
+    </div>
+  </AuthLayout></>;
 }
 
 function profileStatus(state: AccountState) {

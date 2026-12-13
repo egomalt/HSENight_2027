@@ -102,6 +102,7 @@ def clear_personal_details(db, user_id):
         "WHERE user_id = ? AND given_name != ''", (user_id,),
     ).rowcount
     if application:
+        db.execute("DELETE FROM participant_tickets WHERE application_id IN (SELECT id FROM applications WHERE user_id = ?)", (user_id,))
         db.execute("DELETE FROM application_reviews WHERE application_id IN (SELECT id FROM applications WHERE user_id = ?)", (user_id,))
         db.execute(
             "DELETE FROM application_decisions WHERE application_id IN (SELECT id FROM applications WHERE user_id = ?)",
@@ -251,7 +252,10 @@ def get_review(application_id: UUID):
             "AND l.action IN ('application_approved', 'application_rejected', 'application_pending') "
             "ORDER BY l.id DESC LIMIT 20", (row["user_id"], row["submitted_at"]),
         ).fetchall()
-        return {**dict(row), "history": [dict(change) for change in history]}
+        consent = db.execute(
+            "SELECT consent_name FROM participant_tickets WHERE application_id = ?", (str(application_id),),
+        ).fetchone()
+        return {**dict(row), "consent": consent["consent_name"] if consent else None, "history": [dict(change) for change in history]}
 
 
 class ReviewEdit(BaseModel):

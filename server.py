@@ -12,6 +12,7 @@ from website.backend.applications import router as applications_router
 from website.backend.roster import router as roster_router
 from website.backend.schedule import public_schedule, router as schedule_router
 from website.backend.storage import init_db
+from website.backend.tickets import router as tickets_router
 
 
 ROOT = Path(__file__).resolve().parent
@@ -19,6 +20,7 @@ DIST = ROOT / "dist"
 app = FastAPI(title="Ночь Солянки", docs_url=None, redoc_url=None)
 init_db()
 app.include_router(accounts_router)
+app.include_router(tickets_router)
 app.include_router(activity_bookings_router)
 app.include_router(admin_accounts_router)
 app.include_router(applications_router)
@@ -61,6 +63,7 @@ def wardrobe_preview():
 
 
 @app.get("/", include_in_schema=False)
+@app.get("/preview/ticket", include_in_schema=False)
 @app.get("/game", include_in_schema=False)
 @app.get("/schedule", include_in_schema=False)
 @app.get("/about", include_in_schema=False)

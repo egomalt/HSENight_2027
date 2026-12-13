@@ -118,6 +118,15 @@ def init_db() -> None:
                 decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected')),
                 decided_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS participant_tickets (
+                application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
+                started_at TEXT NOT NULL,
+                quote TEXT,
+                track TEXT,
+                artist TEXT,
+                consent_name TEXT,
+                consent BLOB
+            );
             CREATE TABLE IF NOT EXISTS night_people (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE SET NULL,

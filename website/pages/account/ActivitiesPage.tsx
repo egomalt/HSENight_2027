@@ -37,9 +37,10 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Не удалось выполнить действие.';
 }
 
-function SeatPicker({ activity, token, onClose, onChange }: {
+function SeatPicker({ activity, token, onClose, onChange, request }: {
   activity: Activity;
   token: string;
+  request: typeof api;
   onClose: () => void;
   onChange: () => Promise<void>;
 }) {
@@ -62,7 +63,7 @@ function SeatPicker({ activity, token, onClose, onChange }: {
     let active = true;
     setSeats(null);
     setLoadError('');
-    void api<SeatPage>(`${path}/seats?offset=${offset}`)
+    void request<SeatPage>(`${path}/seats?offset=${offset}`)
       .then(data => {
         if (!active) return;
         const lastOffset = Math.floor((data.capacity - 1) / pageSize) * pageSize;
@@ -71,7 +72,7 @@ function SeatPicker({ activity, token, onClose, onChange }: {
       })
       .catch(error => { if (active) setLoadError(errorMessage(error)); });
     return () => { active = false; };
-  }, [path, offset, reload]);
+  }, [path, offset, reload, request]);
 
   function closePicker() {
     const panel = dialog.current;
@@ -92,7 +93,7 @@ function SeatPicker({ activity, token, onClose, onChange }: {
     setBusy(true);
     setError('');
     try {
-      await api(`${path}/booking`, method, method === 'PUT' ? { seat: chosen } : undefined, token);
+      await request(`${path}/booking`, method, method === 'PUT' ? { seat: chosen } : undefined, token);
       await onChange();
       closePicker();
     } catch (error) {
@@ -199,7 +200,7 @@ function ActivityRow({ activity, onSelect }: { activity: Activity; onSelect: () 
   );
 }
 
-export function ActivitiesPanel({ embedded = false }: { embedded?: boolean }) {
+export function ActivitiesPanel({ embedded = false, request = api }: { embedded?: boolean; request?: typeof api }) {
   const [data, setData] = useState<ActivityList | null>(null);
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -207,7 +208,7 @@ export function ActivitiesPanel({ embedded = false }: { embedded?: boolean }) {
 
   async function refresh() {
     try {
-      setData(await api<ActivityList>(endpoint));
+      setData(await request<ActivityList>(endpoint));
       setError(null);
     } catch (error) {
       setError(error instanceof Error ? error : new Error(errorMessage(error)));
@@ -266,7 +267,7 @@ export function ActivitiesPanel({ embedded = false }: { embedded?: boolean }) {
               );
             })}
           </div>
-          {selectedActivity && <SeatPicker key={selectedActivity.id} activity={selectedActivity} token={data.csrf_token}
+          {selectedActivity && <SeatPicker request={request} key={selectedActivity.id} activity={selectedActivity} token={data.csrf_token}
             onClose={() => setSelected(null)} onChange={refresh} />}
         </>
       )}

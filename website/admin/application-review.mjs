@@ -262,6 +262,11 @@ export async function openReview(id, manageAccounts) {
     })));
     if (manageAccounts) related.append(link('Открыть аккаунт', '#accounts/' + item.user_id));
     content.replaceChildren(heading, badge(item), details, file, assessment(item, path, actions), actions, related);
+    if (item.consent) {
+      const consent = node('div', '', 'review-file');
+      consent.append(node('h3', 'Согласие с правилами'), link('Скачать ' + item.consent, path + '/consent'));
+      file.after(consent);
+    }
     if (item.history.length) {
       const history = node('details', '', 'accounts-log');
       const entries = node('ul');

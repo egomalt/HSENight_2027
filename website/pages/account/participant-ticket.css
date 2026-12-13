@@ -1,0 +1,123 @@
+.pass-page {
+  width: min(73rem, 90%);
+  margin: auto;
+  padding: clamp(3rem, 7vw, 7rem) 0;
+  color: var(--butter);
+}
+.pass-page h1 { margin: 0; font: 800 clamp(2.5rem,5vw,5rem)/1.04 Manrope,sans-serif; letter-spacing: -.065em; outline: none; }
+.pass-page button { cursor: pointer; }
+.pass-welcome {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  width: 100%; min-height: 100svh; padding: 3rem 0;
+  gap: clamp(3.2rem,8vh,6rem);
+  background: radial-gradient(ellipse at 50% 49%, #602f19, #2c1910 44%, #160e0a 78%);
+}
+.pass-intro { width: 92%; text-align: center; animation: pass-arrive .95s both; }
+.pass-intro h1 { font-size: clamp(3rem,min(10vw,12vh),9rem); }
+.pass-intro p, .pass-editor p { margin: 1rem 0 0; line-height: 1.55; color: var(--application-muted); text-wrap: balance; }
+.pass-confetti { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pass-confetti span {
+    position: absolute; inset: 0;
+    transform: translate(calc(var(--shift-x, 0px) * var(--depth)), calc(var(--shift-y, 0px) * var(--depth)));
+    transition: transform .55s ease-out;
+  }
+}
+.pass-confetti i {
+  position: absolute; width: 6px; height: 17px; background: #eac58d;
+  transform: rotate(var(--angle)); opacity: .7;
+  animation: pass-spark 2s var(--delay) backwards cubic-bezier(.16,.76,.2,1);
+}
+.pass-confetti i:nth-child(3n) { background: #cb5423; height: 11px; }
+.pass-confetti span:last-child i { filter: blur(3px); width: 11px; height: 25px; }
+.pass-confetti i:nth-child(5n) { width: 3px; height: 9px; }
+@keyframes pass-spark { from { opacity: 0; transform: translateY(-45vh) rotateX(370deg) rotate(350deg); } }
+@keyframes pass-arrive { from { opacity: 0; filter: blur(15px); transform: translateY(28px); } }
+@keyframes pass-flight {
+  from { opacity: 0; transform: perspective(900px) translate3d(-18%,60%, -410px) rotateZ(-24deg) rotateX(50deg); }
+  70% { transform: perspective(900px) translateY(-4%) rotateZ(2deg); }
+}
+.pass-wrap {
+  width: min(92%, 41rem); margin-inline: auto; container-type: inline-size;
+  view-transition-name: admission-ticket;
+  filter: drop-shadow(0 2.4rem 1.65rem #09040288);
+}
+.pass-welcome .pass-wrap { width: min(83%, 44rem, 80vh); animation: pass-flight 1.2s .18s backwards cubic-bezier(.22,.72,.24,1); }
+.pass-paper {
+  position: relative; display: grid; grid-template-columns: 80% 20%; aspect-ratio: 2.53;
+  transform: perspective(1150px) rotateY(10deg) rotateX(7deg) rotateZ(-7deg);
+  background: #ecd5ae; color: #30180e; border-radius: 1cqw;
+  mask: radial-gradient(circle at 80% 0, transparent 1.6cqw, black 1.7cqw) intersect,
+        radial-gradient(circle at 80% 100%, transparent 1.6cqw, black 1.7cqw);
+}
+.pass-paper::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(103deg,#81462626,transparent 18%,#fff5cd50 36%,transparent 50%,#72330825 66%,#fffae650 88%,#50240033),
+   url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.25' filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+.pass-face { padding: 3.2cqw 4cqw; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.pass-face header { display: flex; justify-content: space-between; font: bold 1.9cqw monospace; letter-spacing: .07em; border-bottom: .2cqw solid; padding-bottom: 1.6cqw; }
+.pass-title { margin: auto 0 0; font: 800 13.7cqw/.87 Poster,sans-serif; letter-spacing: -.045em; z-index: 1; }
+.pass-record { position: absolute; width: 43cqw; aspect-ratio: 1; border-radius: 50%; right: -12cqw; bottom: -14cqw; background: repeating-radial-gradient(circle,#ab331c 0 .11cqw,transparent .14cqw .52cqw), conic-gradient(from 25deg,#c34624,#ff9f4b,#b4321a,#ff8835,#c34624); display: grid; place-items: center; }
+.pass-record i { width: 32%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#f6dcb1 8%, #381e14 9%); }
+.pass-lyrics { position: relative; z-index: 1; display: grid; align-content: center; flex: 1; width: 56cqw; line-height: 1.08; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.pass-lyrics strong { font-weight: 800; text-wrap: balance; }
+.pass-lyrics span { font: 700 2cqw/1.2 Manrope,sans-serif; margin-top: 1.6cqw; letter-spacing: normal; }
+.pass-lyrics + .pass-record { right: -22cqw; }
+.pass-paper aside { display: flex; align-items: center; flex-direction: column; justify-content: space-between; border-left: .28cqw dashed #63341e99; padding: 2.5cqw; }
+.pass-paper img { width: 10cqw; }
+.pass-code { width: 13cqw; height: 20cqw; background: repeating-linear-gradient(#30180e 0 .22cqw,transparent .22cqw .6cqw,#30180e .6cqw 1.3cqw,transparent 1.3cqw 1.55cqw,#30180e 1.55cqw 1.9cqw,transparent 1.9cqw 2.55cqw); }
+.pass-paper small { font: bold 1.65cqw monospace; white-space: nowrap; letter-spacing: .13em; }
+.pass-next, .pass-link { border: none; color: inherit; background: transparent; padding: 1rem; }
+.pass-next { display: inline-flex; align-items: center; justify-content: space-between; gap: 2rem; background: var(--butter); color: var(--cookie); padding: .95rem 1.5rem; font-weight: 800; }
+.pass-next span { font-size: 1.45rem; line-height: 1; transition: transform .2s; }
+.pass-next:hover span { transform: translateX(.35rem); }
+.pass-next:disabled { opacity: .45; cursor: default; }
+.pass-welcome .pass-next { animation: pass-arrive .65s .75s backwards; }
+.pass-link { text-decoration: underline; text-underline-offset: .3em; font-size: .9rem; }
+.pass-create,.pass-edit { display: grid; grid-template-columns: 1.35fr 1fr; gap: 6%; align-items: center; min-height: calc(100svh - var(--poster-nav-height)); }
+.pass-editor { display: grid; gap: 1.3rem; }
+.pass-editor p { margin: -.5rem 0 0; }
+.pass-editor label { font-size: .9rem; }
+.pass-editor small { float: right; color: var(--application-muted); }
+.pass-editor :is(input,textarea) { display: block; width: 100%; padding: .8rem; margin-top: .45rem; font: 1rem Manrope,sans-serif; background: var(--application-field); border: 1px solid var(--application-rule); color: inherit; resize: vertical; }
+.pass-ready > .pass-link { display: block; margin: clamp(2rem,5vw,4rem) auto 3rem; }
+.pass-rules { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 1rem; padding: 1.5rem 0; border-block: 1px solid var(--application-rule); }
+.pass-rules > div { flex: 1 1 20rem; min-width: 0; }
+.pass-rules summary { cursor: pointer; margin-top: .8rem; font-size: .9rem; }
+.pass-rules h2 { font-size: 1.4rem; margin-bottom: .65rem; }
+.pass-rules p { margin: 0; max-width: 50ch; line-height: 1.6; color: var(--application-muted); }
+.pass-rules .pass-link { padding: .8rem 0; }
+.pass-upload { text-align: right; overflow-wrap: anywhere; }
+.pass-upload strong { display: block; margin-bottom: .75rem; }
+.pass-upload .pass-link { margin-left: 1rem; }
+.pass-upload small { display: block; margin-top: .6rem; color: var(--application-muted); }
+.pass-print { display: none; }
+@media(max-width: 760px) { .pass-upload { text-align: left; } }
+@media print {
+  html:has(.pass-print), .application-theme body:has(.pass-print) { background: white; }
+  #app:has(.pass-print) > :not(main), .pass-ready > :not(.pass-rules), .pass-rules > div { display: none; }
+  .pass-rules { display: block; border: 0; }
+  .pass-print { display: block; color: black; font: 14pt/1.6 serif; }
+  .pass-print p { color: black; max-width: none; margin: 2em 0; }
+}
+.pass-hidden { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+::view-transition-group(admission-ticket) { animation-duration: .75s; animation-timing-function: cubic-bezier(.22,.78,.2,1); }
+html:has(.pass-page)::view-transition-new(root) { animation: pass-arrive .55s .15s backwards; }
+@media(max-width: 800px) {
+  .pass-create,.pass-edit { display: flex; flex-direction: column; gap: 3rem; }
+  .pass-editor { width: min(100%,32rem); }
+  .pass-wrap { width: 96%; }
+  .pass-intro p { font-size: .9rem; }
+}
+.pass-ready .activities-panel.is-embedded { margin-top: 0; border-top: 0; }
+.pass-ready .activities-header h2 { font: 800 clamp(2rem,4vw,3rem)/1.1 Manrope,sans-serif; text-transform: none; }
+
+.pass-editor fieldset { display: grid; gap: 1.3rem; padding: 0; margin: 0; border: 0; min-width: 0; }
+.pass-error { color: #ffb79b; text-align: center; grid-column: 1 / -1; }
+.pass-logout { margin: auto; width: min(73rem,90%); padding-bottom: 2rem; }
+.pass-welcome + .pass-logout { position: absolute; top: 1rem; right: 2%; width: auto; }
+.pass-welcome + .pass-logout .account-logout { margin: 0; padding: 0; border: 0; }
+.pass-welcome + .pass-logout .account-quiet { font-size: .8rem; }

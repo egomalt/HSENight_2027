@@ -1,6 +1,10 @@
 export type ApplicationDecision = 'pending' | 'approved' | 'rejected';
 
+export type TicketSong = { quote: string; track: string; artist: string };
+export type TicketState = { id: string; started: boolean; song: TicketSong | null; consent: string | null };
+
 export type AccountState = {
+  ticket: TicketState | null;
   role: 'admin' | 'lead' | 'participant';
   user: { name: string; email: string | null; username: string | null; email_verified: boolean };
   can_apply: boolean;
@@ -66,6 +70,14 @@ export function uploadApplication(file: File, csrfToken: string) {
       'X-CSRF-Token': csrfToken,
       'X-Application-Details': encodeURIComponent(JSON.stringify({ filename: file.name })),
     },
+    body: file,
+  });
+}
+
+export function saveConsent(ticketId: string, file: File | null, csrf: string) {
+  return request<{ consent: string | null }>(`/ticket/${ticketId}/consent`, {
+    method: file ? 'PUT' : 'DELETE',
+    headers: { 'X-CSRF-Token': csrf, ...(file && { 'X-File-Name': encodeURIComponent(file.name) }) },
     body: file,
   });
 }
