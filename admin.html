@@ -7,7 +7,11 @@
   <meta name="robots" content="noindex">
   <title>Админ</title>
   <link rel="icon" href="/favicon.svg?v=26pm-new" type="image/svg+xml">
-
+  <script>
+    try {
+      if (localStorage.getItem('admin-theme') === 'dark') document.documentElement.dataset.adminTheme = 'dark';
+    } catch { /* Тема доступна и без сохранения в браузере. */ }
+  </script>
   <link rel="stylesheet" href="/website/admin/admin.css">
 </head>
 <body>
@@ -34,7 +38,13 @@
       <span class="nav-group" data-admin-only hidden>Администрирование</span>
       <a href="#accounts" data-admin-only hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3z M11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M6 16q3-6 6 0 M15 10h3 M15 14h2"/></svg>Аккаунты сайта</a>
     </nav>
-    <a class="site-link" href="/">На сайт <span aria-hidden="true">↗</span></a>
+    <div class="sidebar-footer">
+      <a class="site-link" href="/">На сайт <span aria-hidden="true">↗</span></a>
+      <button class="theme-toggle" id="admin-theme-toggle" type="button" aria-label="Включить тёмную тему" title="Включить тёмную тему">
+        <svg class="theme-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"/></svg>
+        <svg class="theme-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2 M4.93 4.93l1.42 1.42 M17.65 17.65l1.42 1.42 M19.07 4.93l-1.42 1.42 M6.35 17.65l-1.42 1.42"/></svg>
+      </button>
+    </div>
   </aside>
 
   <main hidden>

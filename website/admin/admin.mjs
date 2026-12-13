@@ -1,6 +1,21 @@
 import { api } from './site-api.mjs';
 import { loadPeople } from './people.mjs';
 import { loadApplications, openReview } from './application-review.mjs';
+
+const themeToggle = document.querySelector('#admin-theme-toggle');
+function updateThemeControl() {
+  const dark = document.documentElement.dataset.adminTheme === 'dark';
+  const label = dark ? 'Включить светлую тему' : 'Включить тёмную тему';
+  themeToggle.setAttribute('aria-label', label);
+  themeToggle.title = label;
+}
+updateThemeControl();
+themeToggle.addEventListener('click', () => {
+  const dark = document.documentElement.dataset.adminTheme !== 'dark';
+  document.documentElement.dataset.adminTheme = dark ? 'dark' : 'light';
+  try { localStorage.setItem('admin-theme', dark ? 'dark' : 'light'); } catch { /* Выбор действует до закрытия страницы. */ }
+  updateThemeControl();
+});
 import { loadAccounts, openAccount } from './account-management.mjs';
 import { accessLabels, floorPlans, locationAccess, mapRooms, matchingMapRooms, roomAccess, roomKey } from './admin-floor-plan.mjs';
 import { automaticDay, firstDay, hasTime, localDateTime, overlaps, roomSlot, secondDay } from './night-slot.mjs';
