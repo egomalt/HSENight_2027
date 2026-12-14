@@ -8,13 +8,11 @@ import { SiteFooter } from './components/SiteFooter';
 import { Help } from './pages/Help';
 import { About } from './pages/About';
 import { previewPalette } from './preview';
-import { siteYellow } from './theme';
 import { SessionGate, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
-import '../shared/global.css';
+import './global.css';
 import './site.css';
 
 const TicketPreview = lazy(() => import('./pages/account/TicketPreview'));
-const Game = lazy(() => import('../mini-game/Game').then(({ Game }) => ({ default: Game })));
 const accountPages: Partial<Record<string, ComponentType>> = {
   '/account/profile': SessionGate,
   '/register': RegisterPage,
@@ -35,7 +33,6 @@ const isAdminLogin = route === '/login' && new URLSearchParams(window.location.s
 const pageNames: Record<string, string> = {
   '/preview/ticket': 'Мой билет',
   '/schedule': 'Расписание',
-  '/game': 'Мини-игра',
   '/help': 'Помощь',
   '/about': 'О событии',
   '/register': 'Регистрация',
@@ -48,10 +45,8 @@ const pageNames: Record<string, string> = {
 
 const pageName = pageNames[route];
 document.title = pageName ?? 'THERE YOU ARE';
-document.documentElement.style.setProperty('--site-yellow', siteYellow);
-document.body.classList.toggle('game-theme', route === '/game');
 document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
-const isHome = !ticketPreview && !AccountScreen && !['/game', '/schedule', '/about', '/help'].includes(route);
+const isHome = !ticketPreview && !AccountScreen && !['/schedule', '/about', '/help'].includes(route);
 const homePalette = isHome ? (previewPalette ?? 'pumpkin') : null;
 document.documentElement.classList.toggle('poster-home', isHome);
 document.documentElement.classList.toggle('poster-butter', homePalette === 'butter' || homePalette === 'pumpkin' || homePalette === 'cocoa' || homePalette === 'aubergine');
@@ -101,13 +96,7 @@ function App() {
   if (AccountScreen === SessionGate) return <SessionGate />;
   if (AccountScreen) return <><PosterTopbar /><AccountScreen /></>;
 
-  return (
-    <>
-      <SiteHeader route={route} />
-      {route === '/game' ? <Suspense fallback={<main className="game-loading" role="status">Загрузка игры…</main>}><Game /></Suspense>
-        : <About />}
-    </>
-  );
+  return <><SiteHeader route={route} /><About /></>;
 }
 
 if (AccountScreen) {

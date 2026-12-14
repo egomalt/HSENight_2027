@@ -200,7 +200,7 @@ function ActivityRow({ activity, onSelect }: { activity: Activity; onSelect: () 
   );
 }
 
-export function ActivitiesPanel({ embedded = false, request = api }: { embedded?: boolean; request?: typeof api }) {
+export function ActivitiesPanel({ request = api }: { request?: typeof api }) {
   const [data, setData] = useState<ActivityList | null>(null);
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -227,9 +227,9 @@ export function ActivitiesPanel({ embedded = false, request = api }: { embedded?
   }
 
   return (
-    <section className={embedded ? 'activities-panel is-embedded' : 'activities-panel'} id="activities" aria-labelledby="activities-title">
+    <section className="activities-panel" id="activities" aria-labelledby="activities-title">
       <header className="activities-header">
-        {embedded ? <h2 id="activities-title">Активности</h2> : <h1 id="activities-title">Активности</h1>}
+        <h2 id="activities-title">Активности</h2>
         <p>Выбери события, на которые нужна запись. Время указано по Москве.</p>
       </header>
       {error && <div className="activity-error" role="alert">

@@ -112,7 +112,7 @@ html:has(.pass-page)::view-transition-new(root) { animation: pass-arrive .55s .1
   .pass-wrap { width: 96%; }
   .pass-intro p { font-size: .9rem; }
 }
-.pass-ready .activities-panel.is-embedded { margin-top: 0; border-top: 0; }
+.pass-ready .activities-panel { margin-top: 0; border-top: 0; }
 .pass-ready .activities-header h2 { font: 800 clamp(2rem,4vw,3rem)/1.1 Manrope,sans-serif; text-transform: none; }
 
 .pass-editor fieldset { display: grid; gap: 1.3rem; padding: 0; margin: 0; border: 0; min-width: 0; }

@@ -1,14 +1,7 @@
-.activities-page {
-  width: min(calc(100% - 2 * var(--cover-gutter)), 73rem);
-  min-height: 65vh;
-  margin-inline: auto;
-  padding-block: clamp(2.5rem, 5vw, 5rem) 4rem;
-}
-.activity-back { text-underline-offset: .22em; font-size: .88rem; color: var(--application-muted); }
 .activities-header { margin: 1.15rem 0 clamp(1.75rem, 4vw, 3.5rem); }
-.activities-header :is(h1, h2) {
+.activities-header h2 {
   margin: 0 0 .22em;
-  font: 800 clamp(2.35rem, 8.5vw, 7.5rem)/.95 Poster, Arial, sans-serif;
+  font: 800 clamp(2.2rem, 6vw, 5rem)/.95 Poster, Arial, sans-serif;
   letter-spacing: -.05em;
   text-transform: uppercase;
 }
@@ -187,13 +180,12 @@
   .activity-availability { max-width: 15rem; }
 }
 
-.activities-panel.is-embedded {
+.activities-panel {
   margin-top: clamp(3rem, 8vw, 7rem);
   border-top: 1px solid var(--application-rule);
   padding-top: 1.5rem;
   scroll-margin-top: calc(var(--poster-nav-height) + 1rem);
 }
-.is-embedded .activities-header h2 { font-size: clamp(2.2rem, 6vw, 5rem); }
 .activity-filters { display: flex; flex-wrap: wrap; gap: .55rem; margin-bottom: 1.3rem; }
 .activity-filters button {
   min-height: 44px;

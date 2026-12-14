@@ -31,8 +31,6 @@ body.account-theme {
 .account-date { margin: 0; color: var(--muted); font-size: .73rem; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
 .account-lead { max-width: 32ch; margin: 0; color: var(--muted); line-height: 1.5; }
 .account-panel { min-width: 0; border-top: 1px solid var(--line); padding-top: 1.25rem; }
-.account-panel:has(> .account-wristband) { align-self: center; border: 0; padding: 0; }
-.account-wristband { display: block; width: 100%; height: auto; }
 .account-form, .account-form label, .account-result { display: grid; gap: .85rem; }
 .account-form label { gap: .4rem; font-size: .9rem; font-weight: 650; }
 .account-form small { color: var(--muted); font-weight: 500; }

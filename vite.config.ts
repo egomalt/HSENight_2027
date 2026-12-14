@@ -1,16 +1,21 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import pages from './website/routes.json' with { type: 'json' };
 
 export default defineConfig({
+  appType: 'mpa',
   plugins: [
     react(),
     {
-      name: 'admin-entry',
+      name: 'site-entries',
       configureServer(server) {
         server.middlewares.use((request, _response, next) => {
           const incoming = request as { url?: string };
-          if (incoming.url && /^\/admin\/?(?:\?|$)/.test(incoming.url)) {
-            incoming.url = incoming.url.replace(/^\/admin\/?/, '/admin.html');
+          if (incoming.url) {
+            const url = new URL(incoming.url, 'http://localhost');
+            const path = url.pathname.replace(/\/$/, '') || '/';
+            if (path === '/admin') incoming.url = '/admin.html' + url.search;
+            else if (pages.includes(path)) incoming.url = '/index.html' + url.search;
           }
           next();
         });

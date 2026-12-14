@@ -4,10 +4,11 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n api,web \"SOLYANKA_ENV=development .venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 3001 --reload\" \"vite --host 127.0.0.1 --port 3000 --strictPort\"",
+    "dev": "concurrently -k -n api,web \"SOLYANKA_ENV=development bash backend/local-db.sh cargo run --locked --manifest-path backend/Cargo.toml\" \"vite --host 127.0.0.1 --port 3000 --strictPort\"",
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
-    "preview": ".venv/bin/python -m uvicorn server:app --host 127.0.0.1 --port 3000"
+    "preview": "BIND=127.0.0.1:3000 SOLYANKA_ENV=development bash backend/local-db.sh cargo run --locked --manifest-path backend/Cargo.toml",
+    "test": "bash backend/local-db.sh cargo build --locked --manifest-path backend/Cargo.toml && bash backend/local-db.sh python3 -m unittest discover -s tests -v"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -1,11 +1,12 @@
-"""End-to-end account flow against FastAPI with a temporary SQLite database."""
+"""End-to-end account flow against Axum with a temporary PostgreSQL database."""
 
+from concurrent.futures import ThreadPoolExecutor
 import http.cookiejar
 import json
 import os
 import socket
 import subprocess
-import tempfile
+import uuid
 import time
 import unittest
 from datetime import datetime
@@ -20,15 +21,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class RegistrationFlowTest(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
+        db = 'night_test_' + uuid.uuid4().hex
+        subprocess.run(['createdb', db], check=True)
+        self.addCleanup(subprocess.run, ['dropdb', '--force', db], check=True)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         self.base = f"http://127.0.0.1:{port}"
         environment = os.environ.copy()
-        environment.update({"SOLYANKA_ENV": "development", "SOLYANKA_DB_PATH": str(Path(self.temporary.name) / "accounts.sqlite3"), "SOLYANKA_ADMIN_EMAILS": "manager@example.com", "SOLYANKA_LEAD_EMAILS": "lead@example.com"})
+        environment.update({
+            "SOLYANKA_ENV": "development",
+            "DATABASE_URL": f"postgresql://localhost/{db}?" + environment["DATABASE_URL"].split("?", 1)[1],
+            "BIND": f"127.0.0.1:{port}",
+            "SOLYANKA_ADMIN_EMAILS": "manager@example.com",
+            "SOLYANKA_LEAD_EMAILS": "lead@example.com",
+        })
         environment.pop("SOLYANKA_PUBLIC_URL", None)
-        self.server = subprocess.Popen([str(ROOT / ".venv/bin/python"), "-m", "uvicorn", "server:app", "--host", "127.0.0.1", "--port", str(port)], cwd=ROOT, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.server = subprocess.Popen([str(ROOT / "backend/target/debug/solyanka")], cwd=ROOT, env=environment)
+        self.addCleanup(self.tearDownServer)
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         for _ in range(60):
             try:
@@ -37,15 +47,15 @@ class RegistrationFlowTest(unittest.TestCase):
             except (OSError, urllib.error.URLError):
                 time.sleep(0.1)
         else:
-            self.fail("FastAPI did not start")
+            self.fail("Rust server did not start")
 
-    def tearDown(self):
+    def tearDownServer(self):
         self.server.terminate()
         try:
             self.server.wait(timeout=3)
         except subprocess.TimeoutExpired:
             self.server.kill()
-        self.temporary.cleanup()
+            self.server.wait()
 
     def call(self, path, method="GET", body=None, headers=None, *, opener=None):
         request = urllib.request.Request(
@@ -61,6 +71,17 @@ class RegistrationFlowTest(unittest.TestCase):
         except urllib.error.HTTPError as error:
             with error:
                 return error.code, json.load(error), error.headers
+
+    def test_auth_origin_and_resend_limits(self):
+        path = "/api/auth/register"
+        data = {"email": "new@example.com", "name": "Участник", "password": "sample password"}
+        self.assertEqual(self.call(path, "POST", data, {"Origin": "https://example.org"})[0], 403)
+        self.assertEqual(self.call(path, "POST", data)[0], 201)
+        csrf = {"X-CSRF-Token": self.call("/api/auth/me")[1]["csrf_token"]}
+        for expected in [200, 200, 200, 429]:
+            self.assertEqual(self.call("/api/auth/resend-verification", "POST", headers=csrf)[0], expected)
+        self.assertEqual(self.call("/api/auth/logout", "POST", headers=csrf)[0], 200)
+        self.assertEqual(self.call("/api/auth/me")[0], 401)
 
     def test_activity_capacity_is_private(self):
         path = "/api/admin/schedule"
@@ -94,6 +115,22 @@ class RegistrationFlowTest(unittest.TestCase):
         self.assertEqual(self.call(path, "PUT", saved, csrf, opener=organizer)[0], 200)
         saved = self.call(path, opener=organizer)[1]
         self.assertEqual([event["capacity"] for event in saved["events"]], [None, 0])
+
+    def test_room_visibility_and_publication_revision(self):
+        csrf = self.signup("lead@example.com", "Организатор", self.opener)
+        path = "/api/admin/schedule"
+        payload = {
+            "revision": 0,
+            "events": [{"title": "Служебное событие", "location": "каб. 104"}],
+            "roomSettings": {"104": {"label": "Кабинет", "access": "staff"}},
+        }
+        code, saved, _ = self.call(path, "PUT", payload, csrf)
+        self.assertEqual(code, 200)
+        self.assertEqual(self.call("/api/schedule")[1]["events"], [])
+        self.assertEqual(self.call(path, "PUT", payload, csrf)[0], 409)
+        saved["roomSettings"]["104"]["access"] = "open"
+        self.assertEqual(self.call(path, "PUT", saved, csrf)[0], 200)
+        self.assertEqual(self.call("/api/schedule")[1]["events"][0]["room"], "каб. 104")
 
     def test_activity_booking_admission_and_conflicts(self):
         cookies = lambda: urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -155,6 +192,11 @@ class RegistrationFlowTest(unittest.TestCase):
 
         self.assertEqual(self.call(lecture + "/booking", "PUT", {"seat": 1}, opener=first)[0], 403)
         self.assertEqual(book(lecture, 3), 422)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            race = [pool.submit(book, lecture, 1, user, csrf) for user, csrf in ((first, first_csrf), (second, second_csrf))]
+            self.assertEqual(sorted(task.result() for task in race), [200, 409])
+        for user, csrf in ((first, first_csrf), (second, second_csrf)):
+            self.assertEqual(self.call(lecture + "/booking", "DELETE", headers=csrf, opener=user)[0], 200)
         self.assertEqual(book(lecture, 1), 200)
         self.assertEqual(book(film, 1), 409)
         self.assertEqual(book(music, 1), 200)

@@ -12,5 +12,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client"]
   },
-  "include": ["website", "mini-game", "shared", "vite.config.ts"]
+  "include": ["website", "vite.config.ts"]
 }

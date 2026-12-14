@@ -6,3 +6,5 @@ node_modules/
 dist/
 website/data/*.sqlite3*
 /website/refs/
+/backend/target/
+/.local-pg/

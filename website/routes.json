@@ -1,0 +1,15 @@
+[
+  "/",
+  "/preview/ticket",
+  "/schedule",
+  "/about",
+  "/help",
+  "/register",
+  "/login",
+  "/account",
+  "/account/profile",
+  "/account/activities",
+  "/verify",
+  "/forgot-password",
+  "/reset-password"
+]

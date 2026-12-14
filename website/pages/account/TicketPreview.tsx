@@ -32,5 +32,5 @@ async function previewRequest<T>(path: string, method = 'GET', body?: unknown): 
 }
 
 export default function TicketPreview() {
-  return <ParticipantTicket activities={<ActivitiesPanel embedded request={previewRequest}/>}/>;
+  return <ParticipantTicket activities={<ActivitiesPanel request={previewRequest}/>}/>;
 }

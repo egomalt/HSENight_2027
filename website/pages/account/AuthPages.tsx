@@ -193,7 +193,7 @@ function AccountPage({ initial }: { initial: AccountState }) {
       </div>);
   if (state.ticket && state.registration?.status === 'confirmed') {
     return <ParticipantTicket account={{ ticket: state.ticket, csrf: state.csrf_token }}
-      activities={<ActivitiesPanel embedded />} logout={logout}/>;
+      activities={<ActivitiesPanel />} logout={logout}/>;
   }
   return <><PosterTopbar /><AuthLayout title="Личный кабинет" after={
     <>

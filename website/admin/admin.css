@@ -122,7 +122,7 @@ input:not([type="checkbox"]), select {
   font-size: .9rem;
   font-variant-numeric: tabular-nums;
 }
-.event-card, .application-row, .room-card {
+.event-card, .room-card {
   border: 1px solid var(--line);
   border-radius: .55rem;
   background: var(--panel);
@@ -187,24 +187,13 @@ input:not([type="checkbox"]), select {
 .badge.reviewed { color: var(--muted); background: #f0f0ee; }
 
 .search { min-width: min(100%, 25rem); }
-.application-row {
-  display: grid;
-  grid-template-columns: minmax(10rem, 1fr) 8rem auto 13rem;
-  gap: .65rem;
-  align-items: center;
-  padding: .9rem;
-  overflow-wrap: anywhere;
-}
-.candidate p, #applications-status { margin: .35rem 0; font-size: .9rem; color: var(--muted); }
-.application-statuses { display: grid; gap: .3rem; }
-.application-decision-actions { grid-column: 1 / -1; }
+#applications-status { margin: .35rem 0; font-size: .9rem; color: var(--muted); }
 .essay-download { text-decoration: none; display: inline-flex; align-items: center; }
 #pagination { margin-top: .8rem; }
 
 @media (max-width: 65rem) {
   body { grid-template-columns: 11rem minmax(0, 1fr); }
   .event-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .application-row { grid-template-columns: minmax(0, 1fr) auto; }
 }
 @media (max-width: 44rem) {
   body { display: block; }
@@ -355,7 +344,7 @@ input:not([type="checkbox"]), select {
 .account-detail-fields { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr); gap: .4rem .8rem; }
 .account-detail-fields dt { color: var(--muted); }
 .account-detail-fields dd { margin: 0; }
-.account-detail-actions, #account-action-form .actions { margin-top: 1rem; }
+#account-action-form .actions { margin-top: 1rem; }
 #account-action-form label { display: grid; gap: .35rem; }
 #account-action-submit.danger { background: #962e29; color: white; }
 @media (max-width: 44rem) {
