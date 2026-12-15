@@ -36,14 +36,14 @@ async function change(item, action, confirmText) {
   } finally { writing = false; }
 }
 
-function openPerson(item) {
+export function openPerson(item, defaultRole = "organizer") {
   selected = item;
   form.reset();
   message.textContent = '';
   $('#person-title').textContent = item ? 'Карточка человека' : 'Добавить человека на Ночь';
   for (const key of ['name', 'contact', 'assignment']) fields[key].value = item?.[key] || '';
   fields.team_role.options[0].disabled = !item?.participation;
-  fields.team_role.value = item?.team_role ?? 'organizer';
+  fields.team_role.value = item?.team_role ?? defaultRole;
   $('#person-account-label').hidden = !!item?.user_id;
   $('#person-admission').textContent = item
     ? [item.account_username ?? item.account_email, item.participation === 'confirmed' ? 'Участник по одобренной заявке' : item.participation === 'cancelled' ? 'Участие по заявке отменено' : 'В списке по приглашению'].filter(Boolean).join(' · ')

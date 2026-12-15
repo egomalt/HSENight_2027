@@ -32,6 +32,7 @@
       <span class="nav-group">Люди</span>
       <a href="#applications"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4"/></svg>Заявки на участие</a>
       <a href="#people"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 20v-2a6 5 0 0 0-12 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 4a3 3 0 0 1 0 6 M17 13q5 1 4 7"/></svg>Люди на Ночи</a>
+      <a href="#shifts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Посты и смены</a>
       <span class="nav-group">Программа</span>
       <a href="#schedule"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M7 14h2 M12 14h2 M7 17h2"/></svg>Расписание</a>
       <a href="#rooms"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18 M5 21V4h14v17 M9 8h1 M14 8h1 M9 12h1 M14 12h1 M10 21v-5h4v5"/></svg>Кабинеты</a>
@@ -102,7 +103,7 @@
               <span class="conflict">Накладка</span><span class="unknown">Время не указано</span>
             </div>
             <div class="legend-group" aria-label="Доступ на всю ночь">
-              <span class="access-mark staff">Только персонал</span><span class="access-mark blocked">Закрыт</span>
+              <span class="staff">Только персонал</span><span class="blocked">Закрыт</span>
             </div>
           </div>
         </div>
@@ -158,6 +159,7 @@
         <button type="button" id="next-page">Дальше</button>
       </div>
     </section>
+    <section id="shifts" aria-labelledby="workspace-title" hidden></section>
     <section id="people" aria-labelledby="workspace-title" hidden>
       <div class="roster-head">
         <p class="section-intro">Одобренные участники и все, кто работает на площадке. На входе отметь, кто уже пришёл.</p>

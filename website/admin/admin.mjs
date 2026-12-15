@@ -1,5 +1,7 @@
+import { roomTitle } from '../roomTitle';
 import { api } from './site-api.mjs';
-import { loadPeople } from './people.mjs';
+import { loadShifts } from './Shifts.tsx';
+import { loadPeople, openPerson } from './people.mjs';
 import { loadApplications, openReview } from './application-review.mjs';
 
 const themeToggle = document.querySelector('#admin-theme-toggle');
@@ -224,7 +226,7 @@ function renderMapDetail(place, slot, overview, scheduleEvents, settingsOpen = f
   const access = roomAccess(place, roomSettings);
   const customLabel = roomSettings[place.name]?.label;
   const title = document.createElement('h2');
-  title.textContent = place.name;
+  title.textContent = roomTitle(place.name);
   detail.append(title);
   if (customLabel || place.note) {
     const caption = document.createElement('p');
@@ -300,7 +302,7 @@ function renderFloorMap(groups, scheduleEvents, slot) {
     const cell = document.createElement(interactive ? 'button' : 'span');
     const [left, top, right, bottom] = place.bounds;
     cell.className = 'map-cell';
-    if (right - left < 50) cell.classList.add('vertical');
+    if (right - left < 50 || place.kind === 'stairs') cell.classList.add('vertical');
     cell.style.left = (left / 840 * 100) + '%';
     cell.style.top = (top / 336 * 100) + '%';
     cell.style.width = ((right - left) / 840 * 100) + '%';
@@ -323,22 +325,24 @@ function renderFloorMap(groups, scheduleEvents, slot) {
     const group = place.name && groupMap.get(roomKey(place.name));
     const overview = valid && group ? roomSlot(group.events, slot) : null;
     const access = roomAccess(place, roomSettings);
-    if (overview) counts[overview.status]++;
-    if (access !== 'open') {
+    if (access === 'open') {
+      if (overview) counts[overview.status]++;
+      cell.classList.add(overview?.status || 'passage');
+    } else {
       counts[access]++;
-      const accessMark = document.createElement('small');
-      accessMark.className = 'access-mark ' + access;
-      const narrow = right - left < 80;
-      accessMark.textContent = access === 'staff'
-        ? narrow ? 'Перс.' : 'Персонал'
-        : narrow ? 'Закр.' : 'Закрыт';
-      cell.append(accessMark);
+      cell.classList.add(access);
+      if (overview && overview.status !== 'free') {
+        counts[overview.status]++;
+        const indicator = document.createElement('span');
+        indicator.className = 'room-indicator ' + overview.status;
+        indicator.setAttribute('aria-hidden', 'true');
+        cell.append(indicator);
+      }
     }
-    cell.classList.add(overview?.status || 'passage');
     cell.type = 'button';
     cell.dataset.place = index;
     cell.setAttribute('aria-pressed', selectedPlace === index);
-    const description = numbered && customLabel ? place.name + ' · ' + customLabel : customLabel || place.name;
+    const description = numbered && customLabel ? place.name + ' · ' + customLabel : customLabel || roomTitle(place.name);
     const states = [description];
     if (overview) states.push(statusLabel[overview.status]);
     if (access !== 'open') states.push(accessLabels[access]);
@@ -401,7 +405,7 @@ function renderRoomList(groups, slot) {
     const badge = card.querySelector('.room-state');
     const access = group.place ? roomAccess(group.place, roomSettings) : 'open';
     const caption = group.place && roomSettings[group.name]?.label;
-    card.querySelector('h2').textContent = caption ? group.name + ' · ' + caption : group.name;
+    card.querySelector('h2').textContent = caption ? roomTitle(group.name) + ' · ' + caption : roomTitle(group.name);
     if (hasTime(slot)) badge.classList.add(status);
     badge.textContent = hasTime(slot) ? statusLabel[status] : 'Выбери интервал';
     if (access !== 'open') {
@@ -509,7 +513,7 @@ function updateRow(row) {
   const event = readEvent(row);
   row.querySelector('.grip').setAttribute('aria-label', 'Переместить: ' + (event.title || 'новое событие'));
   row.querySelector('.event-name strong').textContent = event.title || 'Новое событие';
-  row.querySelector('.event-room').textContent = event.location;
+  row.querySelector('.event-room').textContent = roomTitle(event.location);
   row.querySelector('.event-time').textContent = eventRange(event);
 }
 
@@ -764,9 +768,16 @@ async function loadSchedule() {
 }
 
 const sectionNames = {
-  applications: 'Заявки на участие', people: 'Люди на Ночи', schedule: 'Расписание', rooms: 'Кабинеты', accounts: 'Аккаунты сайта',
+  applications: 'Заявки на участие', people: 'Люди на Ночи', shifts: 'Посты и смены', schedule: 'Расписание', rooms: 'Кабинеты', accounts: 'Аккаунты сайта',
 };
 let manageAccounts = false;
+
+function showShifts() {
+  loadShifts(api, person => openPerson(person, 'volunteer'));
+}
+$('#person-dialog').addEventListener('close', () => {
+  if (location.hash === '#shifts') showShifts();
+});
 
 function showSection() {
   const [route, query] = location.hash.slice(1).split('?');
@@ -789,6 +800,7 @@ function showSection() {
     if (!id) loadApplications();
     if (section === active && id) openReview(id, manageAccounts);
   }
+  if (active === 'shifts') showShifts();
   if (active === 'people') loadPeople(query ? new URLSearchParams(query) : undefined);
   if (active === 'accounts') {
     loadAccounts();

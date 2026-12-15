@@ -222,7 +222,7 @@ input:not([type="checkbox"]), select {
 .floor-tabs button[aria-pressed="true"] { color: white; background: var(--ink); border-color: var(--ink); }
 .map-legend { gap: .35rem .75rem; color: var(--muted); font-size: .79rem; }
 .map-legend span { display: inline-flex; gap: .28rem; align-items: center; }
-.map-legend span:not(.access-mark)::before {
+.map-legend span::before {
   content: '';
   width: .72rem;
   height: .72rem;
@@ -296,14 +296,30 @@ input:not([type="checkbox"]), select {
 .blocked { --room-fill: #d9d6cf; --room-edge: #a7a196; --room-hover: #cdc9bf; }
 .badge.staff, .badge.blocked { color: #24231d; background: var(--room-fill); }
 .map-cell { overflow: hidden; overflow-wrap: anywhere; }
-.access-mark {
-  color: #24231d;
-  background: var(--room-fill);
-  border: 1px solid var(--room-edge);
-  border-radius: .25rem;
-  padding: .07rem .22rem;
+.floor-plan .staff, .map-legend .staff {
+  --room-fill: #bfd9f3;
+  --room-hover: #a9cbef;
+  --room-edge: #7197bb;
+  color: #14365a;
 }
-.map-cell .access-mark { font-size: .64rem; font-weight: 500; }
+.floor-plan .blocked, .map-legend .blocked {
+  --room-fill: repeating-linear-gradient(135deg,#474c55 0 6px,#535963 6px 8px);
+  --room-hover: repeating-linear-gradient(135deg,#383e48 0 6px,#484e58 6px 8px);
+  --room-edge: #343942;
+}
+.floor-plan .map-cell.blocked { color: white; }
+.floor-plan .blocked:is(:focus-visible,[aria-pressed="true"]) { outline-color: white; }
+.map-legend .staff { color: inherit; }
+.map-cell .room-indicator {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--room-edge);
+  border-radius: 50%;
+  background: var(--room-fill);
+}
 .room-settings { margin-top: .9rem; border-top: 1px solid var(--line); padding-top: .75rem; }
 .room-settings summary { cursor: pointer; font-size: .9rem; font-weight: 500; }
 .room-settings label { display: grid; gap: .3rem; margin-block: .6rem; }
@@ -508,3 +524,16 @@ input:not([type="checkbox"]), select {
 [data-admin-theme="dark"] .floor-scroll { background: #353532; }
 [data-admin-theme="dark"] .map-cell.passage { color: #4a4941; }
 [data-admin-theme="dark"] .account-dialog::backdrop { background: #000a; }
+
+.floor-plan span.map-cell.passage {
+  background: #e5dfd1;
+  border: 0;
+  border-radius: 0;
+  color: #615b50;
+}
+.floor-plan span.map-cell.stairs {
+  background: repeating-linear-gradient(#d5d1c7 0 1px, #f8f6f0 1px 9px);
+  font-size: .73rem;
+  white-space: nowrap;
+}
+.floor-plan .stairs span { background: #f8f6f0; padding: .25rem; transform: rotate(180deg); }

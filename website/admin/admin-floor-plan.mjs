@@ -16,6 +16,7 @@ const mapRoomByKey = new Map(mapRooms.map(place => [roomKey(place.name), place])
 
 export function matchingMapRooms(name) {
   const key = locationKey(name);
+  if (key === 'холл') return [mapRoomByKey.get('свободная зона')];
   if (['чилл-зона', 'фото-зона'].includes(key)) return [mapRoomByKey.get('рекреация 3')];
   const exact = mapRoomByKey.get(key);
   return exact ? [exact] : mapRooms.filter(place => place.sharedNumber === key);

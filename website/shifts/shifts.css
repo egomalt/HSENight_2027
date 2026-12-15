@@ -1,0 +1,75 @@
+.post-view {
+  --post-ink:#eadcc7;
+  --post-dim:#b9a58e;
+  --post-line:#514034;
+  --post-bg:#1b100b;
+  --post-active:#ffdb9d;
+  color:var(--post-ink);
+  background:var(--post-bg);
+  font:500 16px/1.5 Manrope,Arial,sans-serif;
+  overflow-wrap:anywhere;
+  container-type:inline-size;
+}
+.account-page:has(.post-view) { width:min(91%,82rem); padding-block:clamp(2rem,5vw,5rem); }
+.account-page .post-view { background:transparent; margin-bottom:3rem; }
+.post-view header,.post-map figcaption,.post-list small {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+}
+.post-view header { align-items:end; margin-bottom:clamp(1.6rem,4cqw,3rem); flex-wrap:wrap; }
+.post-view small { font-size:.86rem; font-variant-numeric:tabular-nums; color:var(--post-dim); }
+.post-view h1 { font:800 clamp(2.9rem,6.6cqw,5.75rem)/1 Poster,Arial,sans-serif; letter-spacing:-.05em; margin:.16em 0 0; color:inherit; }
+.post-layout { display:grid; grid-template-columns: minmax(16rem,28%) minmax(0,1fr); gap:5%; border-top:1px solid var(--post-line); }
+.post-list { align-self:start; }
+.post-list button {
+  display:block;
+  width:100%;
+  padding:1.2rem 1rem;
+  border:0;
+  border-bottom:1px solid var(--post-line);
+  border-radius:0;
+  text-align:left;
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+}
+.post-list button:hover { background:#31231c; }
+.post-list button[aria-pressed=true] { background:#352419; box-shadow:inset 3px 0 var(--post-active); color:var(--post-active); }
+.post-list strong { display:block; margin-top:.26rem; font-size:clamp(1.1rem,1.7cqw,1.42rem); line-height:1.25; }
+.post-list b { font-size:.74rem; font-weight:600; }
+.post-detail p { margin:1.1rem 0 0; max-width:54ch; color:inherit; font-size:clamp(1rem,1.65cqw,1.36rem); line-height:1.45; }
+.post-map { margin:0; }
+.post-map figcaption { padding:1rem 0; font-size:1.25rem; }
+.post-map figcaption button { display:flex; align-items:center; gap:.4rem; background:transparent; color:var(--post-dim); cursor:pointer; padding:.45rem 0; border:0; font-size:.86rem; }
+.post-map figcaption button:hover { color:var(--post-ink); }
+.post-scroll { overflow:auto; scrollbar-color:var(--post-line) transparent; }
+.post-scroll svg { display:block; width:100%; }
+.post-scroll[data-zoom=true] svg { width:155%; min-width:760px; }
+.post-map rect { fill:#392a21; stroke:var(--post-bg); stroke-width:3; }
+.post-map .passage rect { fill:#66513f; stroke:#66513f; stroke-width:1; }
+.post-map text { fill:#e2d1bd; text-anchor:middle; dominant-baseline:middle; font-weight:600; }
+.post-map .stairs path { stroke:#967d63; stroke-width:2; }
+.post-map .passage text { font-size:16px; }
+.post-mark rect { fill:var(--post-active); }
+.post-mark text { fill:#20130b; font-weight:800; }
+.post-return { background:none; color:inherit; border:0; text-decoration:underline; cursor:pointer; padding:.75rem 0; }
+@container (max-width:760px) {
+  .post-layout { grid-template-columns:100%; gap:.6rem; }
+  .post-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .post-list button { padding:.85rem .55rem; }
+  .post-list small { font-size:.75rem; flex-wrap:wrap; gap:.15rem; }
+  .post-list strong { font-size:1rem; }
+  .post-list b { font-size:.66rem; }
+}
+.post-map { --staff-fill:#345577; --blocked-fill:#52535b; }
+.post-map [data-access="staff"] rect { fill:var(--staff-fill); }
+.post-map [data-access="blocked"] rect { fill:var(--blocked-fill); }
+.post-map [data-access="staff"] text, .post-map [data-access="blocked"] text { fill:#fff; }
+.post-map .post-mark rect { stroke:var(--post-active); stroke-width:5; }
+.post-legend { display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin-top:.8rem; font-size:.78rem; color:var(--post-dim); }
+.post-legend span { display:inline-flex; align-items:center; gap:.4rem; }
+.post-legend span::before { content:''; width:.8rem; height:.8rem; border:2px solid var(--post-active); box-sizing:border-box; }
+.post-legend span:nth-child(2)::before { border:0; background:var(--staff-fill); }
+.post-legend span:nth-child(3)::before { border:0; background:var(--blocked-fill); }

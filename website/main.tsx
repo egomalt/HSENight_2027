@@ -12,6 +12,7 @@ import { SessionGate, ForgotPasswordPage, LoginPage, RegisterPage, ResetPassword
 import './global.css';
 import './site.css';
 
+const ShiftPreview = lazy(() => import('./shifts/Preview'));
 const TicketPreview = lazy(() => import('./pages/account/TicketPreview'));
 const accountPages: Partial<Record<string, ComponentType>> = {
   '/account/profile': SessionGate,
@@ -85,6 +86,9 @@ if (isHome) {
 }
 
 function App() {
+  if (import.meta.env.DEV && route === '/account/profile' && location.search === '?preview=shifts') {
+    return <Suspense fallback={null}><ShiftPreview /></Suspense>;
+  }
   if (ticketPreview) return <Suspense fallback={null}><TicketPreview /></Suspense>;
   if (isHome) return <Home />;
   if (route === '/schedule') return <><PosterTopbar current="/schedule" /><Schedule /></>;

@@ -5,6 +5,8 @@ import { SiteFooter } from '../../components/SiteFooter';
 import { ApplicationForm } from './ApplicationPage';
 import { ActivitiesPanel } from './ActivitiesPage';
 import { api, ApiError, type AccountState, type ActionResult, type Application } from '../../account/api';
+import { localPlan } from '../../shifts/model';
+import { ShiftView } from '../../shifts/ShiftView';
 import '../../account.css';
 import './admin-login.css';
 
@@ -158,6 +160,8 @@ export function LoginPage() {
 
 function AccountPage({ initial }: { initial: AccountState }) {
   const [state, setState] = useState(initial);
+  const [plan] = useState(() => localPlan(initial.user.username || initial.user.email || ''));
+  const [onDuty, setOnDuty] = useState(Boolean(plan));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -191,12 +195,22 @@ function AccountPage({ initial }: { initial: AccountState }) {
           <button type="button" className="account-quiet" disabled={busy} onClick={() => act('/auth/logout')}>Выйти из аккаунта</button>
         </div>
       </div>);
+  if (plan && onDuty) return <>
+    <PosterTopbar current="/account"/>
+    <main className="account-page">
+      <ShiftView plan={plan} name={state.user.name}/>
+      <div className="account-actions"><button onClick={()=>setOnDuty(false)}>К заявке и билету</button></div>
+      {logout}
+    </main>
+  </>;
+  const switchView = plan && <button className="post-return" onClick={()=>setOnDuty(true)}>Мои посты</button>;
   if (state.ticket && state.registration?.status === 'confirmed') {
     return <ParticipantTicket account={{ ticket: state.ticket, csrf: state.csrf_token }}
-      activities={<ActivitiesPanel />} logout={logout}/>;
+      activities={<ActivitiesPanel />} logout={<>{switchView}{logout}</>}/>;
   }
   return <><PosterTopbar /><AuthLayout title="Личный кабинет" after={
     <>
+      {switchView}
       {state.can_apply && (
         <ApplicationForm key={[state.registration?.status, state.application_decision, state.application_details_required].join(':')}
           csrfToken={state.csrf_token} onChange={updateApplication} />
