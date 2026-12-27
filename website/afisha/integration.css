@@ -1,0 +1,212 @@
+html.afisha {
+  --cookie: #000;
+  --butter: var(--fg);
+  --text: var(--fg);
+  --muted: var(--dim);
+  --title-ink: var(--accent);
+  --paper-ink: var(--fg);
+  --cover-gutter: 6vw;
+  --application-text: var(--fg);
+  --application-muted: var(--dim);
+  --application-rule: #343432;
+  --application-field: #101010;
+  --application-bg: #000;
+  scroll-behavior: auto;
+}
+.afisha-footer {
+  flex-wrap: wrap;
+}
+#app > .afisha-footer {
+  width: min(88%, 1120px);
+  margin: auto;
+}
+.afisha-footer a {
+  white-space: nowrap;
+}
+.afisha .account-page,
+.afisha .help-page {
+  max-width: 1120px;
+}
+.afisha
+  :is(.account-intro h1, .post-view h1, .pass-intro h1, .pass-ready .activities-header h2, .pass-rules h2) {
+  font-family: Os, Inter, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.043em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+.afisha .account-intro h1 {
+  font-size: min(5.6rem, 14cqi);
+}
+.afisha .account-intro h1.long-title {
+  font-size: min(5.6rem, 11cqi);
+}
+.afisha .account-panel {
+  border: 0;
+  padding: 0;
+}
+.afisha :is(.account-form, .application-fields, .pass-editor) :is(input, textarea) {
+  border: 1px solid #555;
+  border-radius: 6px;
+  font-family: inherit;
+}
+.afisha :is(.account-submit, .application-action, .pass-next, .activity-button) {
+  border-radius: 6px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: black;
+}
+.afisha
+  :is(
+    .pass-link,
+    .account-footnote a,
+    .account-actions a,
+    .account-result a,
+    .favorites-link,
+    .account-dev-link
+  ) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.afisha .account-content {
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+  margin-top: 2rem;
+}
+.editor .application-step {
+  padding-top: 1.75rem;
+}
+.editor .account-person p {
+  margin: 0.3rem 0;
+}
+.editor .account-ticket {
+  border-color: var(--accent);
+}
+.editor .draft {
+  margin-bottom: 2rem;
+}
+.editor #status {
+  color: var(--dim);
+}
+.editor .essay-upload {
+  margin-top: 1rem;
+}
+.editor .essay-upload input {
+  border-radius: 6px;
+}
+.editor .essay-upload input::file-selector-button {
+  background: #292929;
+  color: white;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.editor .actions {
+  gap: 8px;
+}
+.editor .actions .btn {
+  padding: 10px 14px;
+}
+.afisha .pass-welcome {
+  background: #000;
+}
+.afisha .pass-paper {
+  background: #efece2;
+  color: #11110f;
+}
+.afisha .pass-paper::after {
+  opacity: 0.25;
+}
+.afisha .pass-record {
+  background:
+    repeating-radial-gradient(circle, #111 0 0.11cqw, transparent 0.14cqw 0.52cqw),
+    conic-gradient(#111, #555, #111, #555, #111);
+}
+.afisha .pass-record i {
+  background: radial-gradient(#111 8%, var(--accent) 9%);
+}
+.afisha .pass-confetti i {
+  background: var(--accent);
+}
+.afisha .pass-confetti i:nth-child(3n) {
+  background: var(--fg);
+}
+.afisha .activity-dialog {
+  --seat-free: #50504b;
+}
+.afisha .activity-filters {
+  align-items: center;
+}
+.afisha .activity-filters button {
+  border-radius: 6px;
+}
+.favorites-link {
+  padding: 0.6rem;
+  font-size: 0.95rem;
+}
+.afisha .post-view {
+  --post-ink: var(--fg);
+  --post-dim: var(--dim);
+  --post-line: var(--line);
+  --post-bg: #000;
+  --post-active: var(--accent);
+}
+.info p,
+.info address {
+  line-height: 1.6;
+  margin: 1.3rem 0;
+  max-width: 65ch;
+  font-style: normal;
+}
+.info a {
+  color: var(--accent);
+}
+@media (max-width: 740px) {
+  .afisha-footer {
+    justify-content: start;
+    gap: 18px 24px;
+  }
+  .accountGrid .side {
+    gap: 4px 14px;
+  }
+}
+.afisha .post-list button:hover {
+  background: #151515;
+}
+.afisha .post-list button[aria-pressed='true'] {
+  background: #242423;
+}
+.afisha .post-map g:not([data-access='staff'], [data-access='blocked']) > rect {
+  fill: #262626;
+}
+.afisha .post-map g.passage > rect {
+  fill: #444;
+  stroke: #444;
+}
+.afisha .post-map text {
+  fill: var(--fg);
+}
+.afisha .post-map .stairs path {
+  stroke: #999;
+}
+.afisha .post-map .post-mark rect {
+  stroke: var(--accent);
+}
+.afisha .post-map {
+  --blocked-fill: #624040;
+}
+.afisha .post-list strong {
+  overflow-wrap: normal;
+}
+.afisha .info .primary {
+  color: #111;
+}
+.afisha .activity-button:not(:disabled):hover,
+.afisha .pass-next:not(:disabled):hover {
+  background: #fff0aa;
+  color: #111;
+}
+.afisha .account-actions button {
+  border-radius: 6px;
+}

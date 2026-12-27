@@ -1,3 +1,4 @@
+import { favorites } from '../../afisha/favorites';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ParticipantTicket } from './ParticipantTicket';
 import { PosterTopbar } from '../../components/PosterTopbar';
@@ -208,16 +209,17 @@ function AccountPage({ initial }: { initial: AccountState }) {
     return <ParticipantTicket account={{ ticket: state.ticket, csrf: state.csrf_token }}
       activities={<ActivitiesPanel />} logout={<>{switchView}{logout}</>}/>;
   }
-  return <><PosterTopbar /><AuthLayout title="Личный кабинет" after={
-    <>
-      {switchView}
-      {state.can_apply && (
-        <ApplicationForm key={[state.registration?.status, state.application_decision, state.application_details_required].join(':')}
-          csrfToken={state.csrf_token} onChange={updateApplication} />
-      )}
-      {logout}
-    </>
-  }>
+  return <><PosterTopbar current="/account" />
+    <main className="wrap">
+      <div className="pageHead"><h1>Личный кабинет</h1></div>
+      <div className="accountGrid">
+        <nav className="side" aria-label="Кабинет">
+          <a href="#application" aria-current="page">Моя заявка</a>
+          {state.can_apply && <a href="#essay-title">Эссе</a>}
+          <a href="/schedule#favorites">Избранное <span>{favorites().size}</span></a>
+          {switchView}
+        </nav>
+        <section className="editor" id="application">
     <div className="account-dashboard">
       <div className="account-person"><h2>{state.user.name}</h2><p>{state.user.username ?? state.user.email}</p></div>
       <div className="account-ticket">
@@ -230,7 +232,16 @@ function AccountPage({ initial }: { initial: AccountState }) {
         {!state.can_apply && <button type="button" disabled={busy} onClick={() => act('/auth/resend-verification')}>Отправить письмо ещё раз ↗</button>}
       </div>
     </div>
-  </AuthLayout></>;
+          {state.can_apply && <ApplicationForm
+            key={[state.registration?.status, state.application_decision, state.application_details_required].join(':')}
+            owner={state.user.username || state.user.email || state.user.name}
+            csrfToken={state.csrf_token} onChange={updateApplication} />}
+          {logout}
+        </section>
+      </div>
+    </main>
+    <SiteFooter/>
+  </>;
 }
 
 function profileStatus(state: AccountState) {

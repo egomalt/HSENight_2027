@@ -1,16 +1,17 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PosterTopbar } from './components/PosterTopbar';
-import { SiteHeader } from './components/SiteChrome';
 import { Home } from './pages/Home';
 import { Schedule } from './pages/Schedule';
 import { SiteFooter } from './components/SiteFooter';
 import { Help } from './pages/Help';
 import { About } from './pages/About';
-import { previewPalette } from './preview';
+
 import { SessionGate, ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyPage } from './pages/account/AuthPages';
 import './global.css';
 import './site.css';
+import './afisha/style.css';
+import './afisha/integration.css';
 
 const ShiftPreview = lazy(() => import('./shifts/Preview'));
 const TicketPreview = lazy(() => import('./pages/account/TicketPreview'));
@@ -48,41 +49,12 @@ const pageName = pageNames[route];
 document.title = pageName ?? 'THERE YOU ARE';
 document.body.classList.toggle('account-theme', Boolean(AccountScreen) && !isAdminLogin);
 const isHome = !ticketPreview && !AccountScreen && !['/schedule', '/about', '/help'].includes(route);
-const homePalette = isHome ? (previewPalette ?? 'pumpkin') : null;
-document.documentElement.classList.toggle('poster-home', isHome);
-document.documentElement.classList.toggle('poster-butter', homePalette === 'butter' || homePalette === 'pumpkin' || homePalette === 'cocoa' || homePalette === 'aubergine');
-document.documentElement.classList.toggle('poster-pumpkin', homePalette === 'pumpkin');
-document.documentElement.classList.toggle('poster-cocoa', homePalette === 'cocoa');
-document.documentElement.classList.toggle('poster-heat', homePalette === 'heat');
-document.documentElement.classList.toggle('poster-amethyst', homePalette === 'amethyst');
-document.documentElement.classList.toggle('poster-forest', homePalette === 'forest');
-document.documentElement.classList.toggle('poster-coastal', homePalette === 'coastal');
-document.documentElement.classList.toggle('poster-aubergine', homePalette === 'aubergine');
+document.documentElement.classList.toggle('afisha', !isAdminLogin);
 document.documentElement.classList.toggle('application-theme', ticketPreview || (Boolean(AccountScreen) && !isAdminLogin));
-document.documentElement.classList.toggle('schedule-theme', route === '/schedule');
-document.documentElement.classList.toggle('help-theme', route === '/help');
-if (isHome) {
-  const paletteColors = { butter: '#f2e6b3', pumpkin: '#1b100b', cocoa: '#ffe4b5', aubergine: '#5b2a86', heat: '#0b0a0f', amethyst: '#22153c', forest: '#003e1f', coastal: '#0f3b59' };
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', homePalette ? paletteColors[homePalette] : '#160f0b');
-  const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (navigation?.type === 'reload') {
-    const previousRestoration = history.scrollRestoration;
-    history.scrollRestoration = 'manual';
-    if (location.hash === '#excerpts') {
-      history.replaceState(history.state, '', location.pathname + location.search);
-    }
-    window.scrollTo(0, 0);
-    window.addEventListener('pageshow', () => {
-      requestAnimationFrame(() => window.scrollTo(0, 0));
-    }, { once: true });
-    window.addEventListener('pagehide', () => {
-      history.scrollRestoration = previousRestoration;
-    }, { once: true });
-  }
-} else if (route === '/schedule' || route === '/help') {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', route === '/schedule' ? '#1b100b' : '#160f0b');
-} else if (ticketPreview || Boolean(AccountScreen)) {
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isAdminLogin ? '#141007' : '#1b100b');
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isAdminLogin ? '#141007' : '#000000');
+if (isHome && !location.hash && performance.getEntriesByType('navigation').some(e => (e as PerformanceNavigationTiming).type === 'reload')) {
+  history.scrollRestoration = 'manual';
+  window.scrollTo(0,0);
 }
 
 function App() {
@@ -90,7 +62,7 @@ function App() {
     return <Suspense fallback={null}><ShiftPreview /></Suspense>;
   }
   if (ticketPreview) return <Suspense fallback={null}><TicketPreview /></Suspense>;
-  if (isHome) return <Home />;
+  if (isHome) return <><PosterTopbar current="/" /><Home /></>;
   if (route === '/schedule') return <><PosterTopbar current="/schedule" /><Schedule /></>;
   if (route === '/help') return <><PosterTopbar current="/help" /><Help /><SiteFooter /></>;
   if (isAdminLogin) return <SessionGate><LoginPage /></SessionGate>;
@@ -100,7 +72,7 @@ function App() {
   if (AccountScreen === SessionGate) return <SessionGate />;
   if (AccountScreen) return <><PosterTopbar /><AccountScreen /></>;
 
-  return <><SiteHeader route={route} /><About /></>;
+  return <><PosterTopbar /><About /></>;
 }
 
 if (AccountScreen) {

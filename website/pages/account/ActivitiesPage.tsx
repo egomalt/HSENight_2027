@@ -1,8 +1,9 @@
+import { favorites } from '../../afisha/favorites';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../account/api';
 import './activities.css';
 
-type Activity = {
+export type Activity = {
   id: string;
   title: string;
   kind: string;
@@ -16,7 +17,7 @@ type Activity = {
   conflict: string | null;
 };
 
-type ActivityList = { activities: Activity[]; csrf_token: string };
+export type ActivityList = { activities: Activity[]; csrf_token: string };
 type SeatPage = { capacity: number; occupied: number[]; seat: number | null };
 
 const moscowTime = new Intl.DateTimeFormat('ru-RU', {
@@ -37,7 +38,7 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Не удалось выполнить действие.';
 }
 
-function SeatPicker({ activity, token, onClose, onChange, request }: {
+export function SeatPicker({ activity, token, onClose, onChange, request }: {
   activity: Activity;
   token: string;
   request: typeof api;
@@ -204,7 +205,7 @@ export function ActivitiesPanel({ request = api }: { request?: typeof api }) {
   const [data, setData] = useState<ActivityList | null>(null);
   const [error, setError] = useState<ApiError | Error | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [mineOnly, setMineOnly] = useState(false);
+  const [mineOnly, setMineOnly] = useState(location.hash === '#enrolled');
 
   async function refresh() {
     try {
@@ -240,14 +241,13 @@ export function ActivitiesPanel({ request = api }: { request?: typeof api }) {
       {!data && !error && <p role="status">Загружаем активности…</p>}
       {data && !accessDenied && (
         <>
-          {groups.size > 0 && (
-            <div className="activity-filters" role="group" aria-label="Показать активности">
+          <div className="activity-filters" role="group" aria-label="Показать активности">
               <button type="button" aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Все активности</button>
               <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>Мои записи · {mine}</button>
+              <a className="favorites-link" href="/schedule#favorites">Избранное · {favorites().size}</a>
             </div>
-          )}
           {groups.size === 0 && <p>Сейчас нет активностей с открытой записью.</p>}
-          {mineOnly && mine === 0 && <p>Записей пока нет.</p>}
+          {groups.size > 0 && mineOnly && mine === 0 && <p>Записей пока нет.</p>}
           <div className="activity-groups">
             {[...groups].map(([start, activities]) => {
               const shown = mineOnly ? activities.filter(activity => activity.seat !== null) : activities;

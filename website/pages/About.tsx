@@ -3,17 +3,22 @@ import { SiteFooter } from '../components/SiteFooter';
 export function About() {
   return (
     <>
-      <main className="editorial-page about-page content-width">
-        <p className="eyebrow">26PM / МАТИНФО × МАТФИЗ</p>
-        <h1>О Ночи<br />Солянки<span className="title-period">.</span></h1>
-        <div className="about-grid">
-          <p className="about-lead">Одна ночь, в которую лицей остаётся открытым для идей, музыки и встреч.</p>
-          <div className="about-details">
-            <p>«Ночь Солянки» делают МатИнфо и МатФиз для лицеистов НИУ ВШЭ. Событие хостит лейбл 26PM.</p>
-            <p>В программе: лекции, воркшопы, музыка, настолки, мастер-классы и кинопоказ. Можно выбрать свой маршрут или просто идти на свет.</p>
-            <p className="about-date">Ночь с 20 на 21 февраля 2027 года · Москва</p>
-          </div>
+      <main className="wrap info">
+        <div className="pageHead">
+          <h1>О событии</h1>
+          <p>20–21 февраля 2027 · 19:00–06:30 МСК</p>
         </div>
+        <p>«Ночь Солянки» делают МатИнфо и МатФиз для лицеистов НИУ ВШЭ. Событие хостит лейбл 26PM.</p>
+        <p>
+          В <a href="/schedule">программе</a> лекции, воркшопы, музыка, настолки, мастер-классы и кинопоказ.
+        </p>
+        <address>
+          Москва, ул. Солянка, 14А, стр. 1<br />
+          Общая приёмная Лицея · <a href="mailto:school@hse.ru">school@hse.ru</a>
+        </address>
+        <a className="btn primary" href="/account">
+          Моя заявка
+        </a>
       </main>
       <SiteFooter />
     </>

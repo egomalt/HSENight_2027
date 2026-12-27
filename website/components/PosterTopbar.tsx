@@ -1,25 +1,21 @@
 import { previewHref } from '../preview';
 import { useEffect, useRef, useState } from 'react';
-import './poster-topbar.css';
+import signature from '../afisha/signature.svg';
 
 const links = [
   ['/', 'Главная'],
   ['/schedule', 'Расписание'],
 ] as const;
 
-export function PosterTopbar({ current }: { current?: '/' | '/account' | '/schedule' | '/help' | '/account/activities' }) {
+export function PosterTopbar({
+  current,
+}: {
+  current?: '/' | '/account' | '/schedule' | '/help' | '/account/activities';
+}) {
   const [open, setOpen] = useState(false);
-  const [pastTop, setPastTop] = useState(false);
+
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (current !== '/') return;
-    const update = () => setPastTop(window.scrollY > 24);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, [current]);
 
   useEffect(() => {
     if (!open) return;
@@ -32,7 +28,7 @@ export function PosterTopbar({ current }: { current?: '/' | '/account' | '/sched
         toggle.current?.focus();
       }
     }
-    const desktop = window.matchMedia('(min-width: 40rem)');
+    const desktop = window.matchMedia('(min-width: 931px)');
     const onResize = () => setOpen(false);
     desktop.addEventListener('change', onResize);
     document.addEventListener('pointerdown', closeOutside);
@@ -47,22 +43,37 @@ export function PosterTopbar({ current }: { current?: '/' | '/account' | '/sched
   }, [open]);
 
   return (
-    <header className="poster-topbar" ref={header} data-over-cover={current === '/' && !pastTop && !open}>
-      <button ref={toggle} type="button" className="poster-toggle" aria-controls="poster-links"
-        aria-expanded={open} onClick={() => setOpen(value => !value)}>
-        Меню <span aria-hidden="true" />
-      </button>
-      <nav className="poster-nav" id="poster-links" aria-label="Основная навигация" data-open={open}>
-        {links.map(([href, label]) => (
-          <a key={href} href={previewHref(href)} aria-current={href === current ? 'page' : undefined}>
-            {label}
-          </a>
-        ))}
-      </nav>
-      <a className="poster-account" href={previewHref('/account/profile')} aria-label="Личный кабинет" title="Личный кабинет"
-        aria-current={location.pathname === '/account/profile' ? 'page' : undefined}>
-        <span className="poster-account-icon" aria-hidden="true" />
-      </a>
+    <header className="afisha-header" ref={header}>
+      <div className="wrap bar">
+        <a className="logo" href="/" aria-label="26PM, главная">
+          <img src={signature} width="68" height="56" alt="26PM" />
+        </a>
+        <nav id="nav" className={open ? 'show' : ''} aria-label="Разделы">
+          {links.map(([href, label]) => (
+            <a key={href} href={previewHref(href)} aria-current={current === href ? 'page' : undefined}>
+              {label}
+            </a>
+          ))}
+        </nav>
+        <a
+          className="user"
+          href="/account"
+          aria-current={location.pathname.startsWith('/account') ? 'page' : undefined}
+        >
+          Личный кабинет
+        </a>
+        <button
+          ref={toggle}
+          className="menubtn"
+          aria-label="Меню"
+          aria-controls="nav"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <i />
+          <i />
+        </button>
+      </div>
     </header>
   );
 }

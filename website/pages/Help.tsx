@@ -1,13 +1,13 @@
 import { previewHref } from '../preview';
-import './help.css';
+
 
 export function Help() {
   return (
-    <main className="help-page">
-      <h1>Помощь</h1>
+    <main className="wrap info">
+      <div className="pageHead"><h1>Помощь</h1></div>
       <details>
         <summary>Как подать заявку?</summary>
-        <p>Сохрани данные о себе. Затем прикрепи эссе и отправь заявку.</p>
+        <p>Сохрани данные о себе. Напиши эссе в кабинете или загрузи файл, прикрепи его и отправь заявку.</p>
         <a href={previewHref('/account/profile')}>Перейти к заявке</a>
       </details>
       <details>
